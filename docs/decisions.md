@@ -21,6 +21,7 @@ O domínio e os handlers lançam erros com significado de negócio (`ConflitoExc
 
 **A validação de entrada é um filtro aplicado a todas as rotas.**
 Ela roda antes do handler. Uma feature nova só declara o seu validador.
+O filtro ignora entrada sem validador, então um teste percorre todas as rotas e falha se alguma receber dados sem ter um.
 
 ## Segurança
 
