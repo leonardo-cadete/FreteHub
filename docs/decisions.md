@@ -26,9 +26,30 @@ Os commands dependem de `IRepositorioDeCargas`, o que permite testá-los com dub
 **O outbox fica no schema de cada contexto.**
 O evento é gravado na mesma transação da mudança que o originou: ou os dois existem, ou nenhum.
 
+**Um despachante por contexto entrega os eventos em segundo plano.**
+Ele lê os pendentes com `FOR UPDATE SKIP LOCKED`, então várias instâncias da API dividem o trabalho sem esperar uma pela outra.
+Se a API cair depois de entregar e antes de confirmar, o evento sai de novo. É por isso que todo consumidor precisa aceitar repetição.
+
+**A falha de um evento não segura os outros.**
+Ele é reagendado com espera crescente, de 2 segundos até 5 minutos. Depois de 10 tentativas deixa de ser tentado e fica no outbox com o último erro, para alguém examinar.
+A consequência é que a ordem de entrega não é garantida, e os consumidores não contam com ela.
+
+**Cada evento é confirmado em separado.**
+Isso isola as falhas, ao custo de uma gravação em disco por evento. Medi cerca de 150 eventos por segundo por instância no Docker local, o bastante para este volume. Consumir em lotes seria o próximo passo.
+
+**Todo evento precisa ter consumidor, e o compilador cobra.**
+O Mediator descarta em silêncio um evento que não conhece. Com os contratos registrados nele, um evento sem consumidor passa a ser erro de compilação.
+
 **O evento leva o retrato completo do veículo e uma versão crescente.**
 Quem consome não precisa ter visto os eventos anteriores. Basta aplicar o retrato de maior versão, então duplicados e atrasados deixam de ser problema.
 A mesma versão protege a Frota: de duas alterações simultâneas, a que perde recebe 409 em vez de apagar a outra em silêncio.
+
+**A Alocação guarda cópias locais, só com o que usa para decidir.**
+Do veículo: tipo, capacidade, posição e se está ativo. Da carga: tipo, peso, volume e origem. Placa, cidade e janela de coleta ficam de fora.
+A cópia tem um pequeno atraso. Uma carga recém-publicada ainda não existe para a Alocação até o evento ser entregue, em geral em menos de um segundo.
+
+**O fim da carga pode chegar antes da publicação.**
+Os três eventos da carga trazem o mesmo retrato. Se o cancelamento ou a entrega chegar primeiro, a cópia já nasce encerrada, e a publicação atrasada não a reabre.
 
 **A carga reconhece avisos repetidos e atrasados pelo número da alocação.**
 Uma carga pode ser alocada, desalocada e realocada. O `alocacaoId` diz qual é a alocação, mas não qual é a mais nova. Por isso cada alocação da mesma carga também recebe um número crescente:
