@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FreteHub.Contracts\FreteHub.Contracts.csproj" />
+    <ProjectReference Include="..\Modules\Alocacao\FreteHub.Alocacao.csproj" />
     <ProjectReference Include="..\Modules\Cargas\FreteHub.Cargas.csproj" />
     <ProjectReference Include="..\Modules\Frota\FreteHub.Frota.csproj" />
   </ItemGroup>

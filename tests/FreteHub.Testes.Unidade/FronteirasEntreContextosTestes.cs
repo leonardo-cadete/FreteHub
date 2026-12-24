@@ -1,4 +1,5 @@
 using System.Reflection;
+using FreteHub.Alocacao;
 using FreteHub.Cargas;
 using FreteHub.Frota;
 
@@ -8,7 +9,7 @@ public class FronteirasEntreContextosTestes
 {
     private const string Contratos = "FreteHub.Contracts";
 
-    public static TheoryData<Assembly> Contextos => [typeof(ModuloFrota).Assembly, typeof(ModuloCargas).Assembly];
+    public static TheoryData<Assembly> Contextos => [typeof(ModuloFrota).Assembly, typeof(ModuloCargas).Assembly, typeof(ModuloAlocacao).Assembly];
 
     [Theory]
     [MemberData(nameof(Contextos))]
