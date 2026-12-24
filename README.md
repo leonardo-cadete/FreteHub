@@ -39,9 +39,23 @@ curl -X POST http://localhost:8080/auth/token \
 
 No Swagger, cole o `accessToken` em **Authorize**.
 
+## Endpoints
+
+### Frota
+
+| Rota | Quem pode |
+|---|---|
+| `POST /frota/veiculos` | transportadora |
+| `PUT /frota/veiculos/{id}` | transportadora |
+| `POST /frota/veiculos/{id}/inativar` | transportadora |
+| `GET /frota/veiculos/{id}` | transportadora, operador |
+| `GET /frota/veiculos?transportadoraId=&tipo=&status=&pagina=&tamanhoPagina=` | transportadora, operador |
+
+Os valores de `tipo` e `status` diferenciam maiúsculas de minúsculas, como aparecem no Swagger.
+
 ## Testar
 
-Requer o SDK do .NET 10 ou superior.
+Requer o SDK do .NET 10 ou superior **e o Docker em execução**: os testes de integração usam um Postgres real, criado com Testcontainers.
 
 ```bash
 dotnet test
