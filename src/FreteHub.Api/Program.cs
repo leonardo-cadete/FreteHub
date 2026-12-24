@@ -50,6 +50,7 @@ var api = app.NewVersionedApi()
     .AddEndpointFilterFactory(FiltroDeValidacao.Criar);
 
 api.MapEmitirToken();
+api.MapFrota();
 
 await app.RunAsync();
 

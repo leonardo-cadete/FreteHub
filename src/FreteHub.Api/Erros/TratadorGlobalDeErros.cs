@@ -41,12 +41,17 @@ public sealed class TratadorGlobalDeErros(
     private static ProblemDetails Descrever(Exception erro) => erro switch
     {
         ValidationException validacao => PayloadInvalido(validacao),
-        BadHttpRequestException requisicao => Problema(requisicao.StatusCode, "Requisição inválida", "O corpo, a rota ou os parâmetros não puderam ser lidos."),
+        BadHttpRequestException requisicao => Problema(requisicao.StatusCode, "Requisição inválida", ExplicarLeitura(requisicao)),
         RecursoNaoEncontradoException => Problema(StatusCodes.Status404NotFound, "Recurso não encontrado", erro.Message),
         ConflitoException => Problema(StatusCodes.Status409Conflict, "Conflito", erro.Message),
         RegraDeNegocioException => Problema(StatusCodes.Status422UnprocessableEntity, "Regra de negócio violada", erro.Message),
         _ => Problema(StatusCodes.Status500InternalServerError, "Erro interno", "Ocorreu um erro inesperado. Informe o identificador de correlação ao suporte.")
     };
+
+    private static string ExplicarLeitura(BadHttpRequestException requisicao) =>
+        requisicao.InnerException is JsonException { Path: { Length: > 0 } campo }
+            ? $"O valor de {campo} não pôde ser lido."
+            : "O corpo, a rota ou os parâmetros não puderam ser lidos.";
 
     private static ProblemDetails Problema(int status, string titulo, string detalhe) =>
         new() { Status = status, Title = titulo, Detail = detalhe };

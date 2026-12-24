@@ -1,4 +1,9 @@
+using FreteHub.Frota.Features.CadastrarVeiculo;
+using FreteHub.Frota.Features.ObterVeiculo;
 using FreteHub.Frota.Infra;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,4 +18,12 @@ public static class ModuloFrota
                 provedor.GetRequiredService<IConfiguration>().GetConnectionString("FreteHub"),
                 postgres => postgres.MigrationsHistoryTable("__ef_migrations_history", FrotaDbContext.Schema))
             .UseSnakeCaseNamingConvention());
+
+    public static void MapFrota(this IEndpointRouteBuilder rotas)
+    {
+        var veiculos = rotas.MapGroup("/frota/veiculos").WithTags("Frota");
+
+        veiculos.MapCadastrarVeiculo();
+        veiculos.MapObterVeiculo();
+    }
 }
