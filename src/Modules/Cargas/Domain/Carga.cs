@@ -16,7 +16,8 @@ public sealed class Carga
     public Guid Id { get; private init; }
     public Guid EmbarcadorId { get; private init; }
     public DateTimeOffset CriadaEm { get; private init; }
-    public PedidoDePublicacao Pedido { get; private init; } = null!;
+    public string ChaveDeIdempotencia { get; private init; } = "";
+    public string ResumoDoPedido { get; private init; } = "";
     public Local Origem { get; private init; } = null!;
     public Local Destino { get; private init; } = null!;
     public Peso Peso { get; private init; } = null!;
@@ -53,7 +54,8 @@ public sealed class Carga
             Id = Guid.CreateVersion7(agora),
             EmbarcadorId = embarcadorId,
             CriadaEm = agora,
-            Pedido = pedido,
+            ChaveDeIdempotencia = pedido.Chave,
+            ResumoDoPedido = pedido.ResumoDoConteudo,
             Origem = dados.Origem,
             Destino = dados.Destino,
             Peso = dados.Peso,
@@ -63,6 +65,9 @@ public sealed class Carga
             Status = StatusDaCarga.Publicada
         };
     }
+
+    public bool NasceuDe(PedidoDePublicacao pedido) =>
+        pedido == new PedidoDePublicacao(ChaveDeIdempotencia, ResumoDoPedido);
 
     /// <returns>Falso quando a carga já estava cancelada e nada mudou.</returns>
     public bool Cancelar()
@@ -130,4 +135,12 @@ public sealed class Carga
         AlocacaoId = null;
         UltimaAlocacao = numero;
     }
+
+    public RetratoDaCarga Retratar() => new(
+        Id,
+        Tipo,
+        Peso.Kg,
+        Volume.M3,
+        Origem.Coordenada.Latitude,
+        Origem.Coordenada.Longitude);
 }
