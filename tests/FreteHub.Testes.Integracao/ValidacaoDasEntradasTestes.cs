@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Security.Claims;
 using FluentValidation;
-using Microsoft.AspNetCore.Mvc.Testing;
+using FreteHub.Testes.Integracao.Infra;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,7 +11,7 @@ namespace FreteHub.Testes.Integracao;
 /// O filtro de validação ignora em silêncio a entrada que não tem validador.
 /// Este teste transforma esse esquecimento em falha.
 /// </summary>
-public class ValidacaoDasEntradasTestes(WebApplicationFactory<Program> api) : IClassFixture<WebApplicationFactory<Program>>
+public class ValidacaoDasEntradasTestes(FreteHubApi api)
 {
     // Guid é o identificador na rota: se o formato estiver errado, o próprio ASP.NET recusa.
     private static readonly Type[] DispensadosDeValidador = [typeof(Guid), typeof(CancellationToken), typeof(ClaimsPrincipal)];

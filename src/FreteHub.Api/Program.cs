@@ -1,10 +1,13 @@
 using System.Text.Json.Serialization;
 using FreteHub.Api.Autenticacao;
+using FreteHub.Api.Banco;
 using FreteHub.Api.Documentacao;
 using FreteHub.Api.Erros;
 using FreteHub.Api.Features.EmitirToken;
 using FreteHub.Api.Observabilidade;
 using FreteHub.Api.Validacao;
+using FreteHub.Frota;
+using FreteHub.Frota.Infra;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,12 +17,19 @@ builder.Services.AddTratamentoDeErros();
 builder.Services.AddAutenticacao(builder.Configuration);
 builder.Services.AddVersionamento();
 builder.Services.AddDocumentacao();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddDbContextCheck<FrotaDbContext>("banco");
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddMediator(opcoes => opcoes.ServiceLifetime = ServiceLifetime.Scoped);
-builder.Services.AddValidacao(typeof(Program).Assembly);
+builder.Services.AddMediator(opcoes =>
+{
+    opcoes.ServiceLifetime = ServiceLifetime.Scoped;
+    opcoes.Assemblies = [typeof(Program), typeof(ModuloFrota)];
+});
+builder.Services.AddValidacao(typeof(Program).Assembly, typeof(ModuloFrota).Assembly);
 builder.Services.ConfigureHttpJsonOptions(opcoes =>
     opcoes.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+
+builder.Services.AddFrota();
+builder.Services.AddHostedService<AplicadorDeMigrations<FrotaDbContext>>();
 
 var app = builder.Build();
 

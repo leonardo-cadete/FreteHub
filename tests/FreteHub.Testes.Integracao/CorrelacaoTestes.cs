@@ -1,8 +1,8 @@
-using Microsoft.AspNetCore.Mvc.Testing;
+using FreteHub.Testes.Integracao.Infra;
 
 namespace FreteHub.Testes.Integracao;
 
-public class CorrelacaoTestes(WebApplicationFactory<Program> api) : IClassFixture<WebApplicationFactory<Program>>
+public class CorrelacaoTestes(FreteHubApi api)
 {
     private const string Cabecalho = "X-Correlation-Id";
 

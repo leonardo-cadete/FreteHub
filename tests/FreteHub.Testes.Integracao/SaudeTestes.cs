@@ -1,9 +1,9 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
+using FreteHub.Testes.Integracao.Infra;
 
 namespace FreteHub.Testes.Integracao;
 
-public class SaudeTestes(WebApplicationFactory<Program> api) : IClassFixture<WebApplicationFactory<Program>>
+public class SaudeTestes(FreteHubApi api)
 {
     [Fact]
     public async Task Health_responde_sem_autenticacao()

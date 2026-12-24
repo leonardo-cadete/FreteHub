@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
+using FreteHub.Testes.Integracao.Infra;
 
 namespace FreteHub.Testes.Integracao;
 
-public class ContratoDaApiTestes(WebApplicationFactory<Program> api) : IClassFixture<WebApplicationFactory<Program>>
+public class ContratoDaApiTestes(FreteHubApi api)
 {
     [Fact]
     public async Task Swagger_descreve_os_endpoints_da_versao_1()

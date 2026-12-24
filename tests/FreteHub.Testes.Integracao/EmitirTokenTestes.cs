@@ -1,12 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
+using FreteHub.Testes.Integracao.Infra;
 using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace FreteHub.Testes.Integracao;
 
-public class EmitirTokenTestes(WebApplicationFactory<Program> api) : IClassFixture<WebApplicationFactory<Program>>
+public class EmitirTokenTestes(FreteHubApi api)
 {
     [Fact]
     public async Task Token_identifica_papel_e_organizacao()
