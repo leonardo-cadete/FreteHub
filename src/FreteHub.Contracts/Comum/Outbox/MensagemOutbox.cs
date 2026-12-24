@@ -9,6 +9,14 @@ namespace FreteHub.Contracts.Comum.Outbox;
 /// </summary>
 public sealed class MensagemOutbox
 {
+    public const int LimiteDeTentativas = 10;
+
+    private static readonly TimeSpan EsperaMaxima = TimeSpan.FromMinutes(5);
+
+    private static readonly Dictionary<string, Type> TiposDeEvento = typeof(IEventoDeIntegracao).Assembly.GetTypes()
+        .Where(tipo => tipo.IsClass && tipo.IsAssignableTo(typeof(IEventoDeIntegracao)))
+        .ToDictionary(tipo => tipo.Name);
+
     private static readonly JsonSerializerOptions Formato = new() { Converters = { new JsonStringEnumConverter() } };
 
     private MensagemOutbox()
@@ -30,4 +38,24 @@ public sealed class MensagemOutbox
         Conteudo = JsonSerializer.Serialize(evento, evento.GetType(), Formato),
         OcorridoEm = ocorridoEm
     };
+
+    /// <summary>Passou do limite de tentativas. Fica guardada com o último erro, à espera de alguém que a examine.</summary>
+    public bool Esgotada => Tentativas >= LimiteDeTentativas;
+
+    public IEventoDeIntegracao Abrir() =>
+        TiposDeEvento.TryGetValue(Tipo, out var tipo)
+            ? (IEventoDeIntegracao)JsonSerializer.Deserialize(Conteudo, tipo, Formato)!
+            : throw new InvalidOperationException($"O evento {Tipo} não existe nos contratos.");
+
+    public void MarcarComoProcessada(DateTimeOffset agora) => ProcessadoEm = agora;
+
+    /// <summary>Agenda a próxima tentativa. A espera dobra a cada falha, para dar tempo de o problema passar.</summary>
+    public void RegistrarFalha(string erro, DateTimeOffset agora)
+    {
+        Tentativas++;
+        UltimoErro = erro;
+
+        var espera = TimeSpan.FromSeconds(Math.Pow(2, Tentativas));
+        ProximaTentativaEm = agora + (espera < EsperaMaxima ? espera : EsperaMaxima);
+    }
 }
