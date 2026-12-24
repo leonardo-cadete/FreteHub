@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FreteHub.Api/FreteHub.Api.csproj" />
+    <Project Path="src/FreteHub.Contracts/FreteHub.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FreteHub.Testes.Unidade/FreteHub.Testes.Unidade.csproj" />
+    <Project Path="tests/FreteHub.Testes.Integracao/FreteHub.Testes.Integracao.csproj" />
+  </Folder>
+</Solution>

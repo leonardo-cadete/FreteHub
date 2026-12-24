@@ -1,0 +1,9 @@
+**/bin
+**/obj
+**/logs
+.git
+.vs
+.idea
+tests
+docs
+*.pdf
