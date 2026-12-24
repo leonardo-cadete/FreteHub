@@ -51,7 +51,40 @@ No Swagger, cole o `accessToken` em **Authorize**.
 | `GET /frota/veiculos/{id}` | transportadora, operador |
 | `GET /frota/veiculos?transportadoraId=&tipo=&status=&pagina=&tamanhoPagina=` | transportadora, operador |
 
-Os valores de `tipo` e `status` diferenciam maiúsculas de minúsculas, como aparecem no Swagger.
+### Cargas
+
+| Rota | Quem pode |
+|---|---|
+| `POST /cargas` | embarcador |
+| `POST /cargas/{id}/cancelar` | embarcador |
+| `POST /cargas/{id}/entregar` | embarcador |
+| `GET /cargas/{id}` | embarcador, operador |
+| `GET /cargas?embarcadorId=&status=&de=&ate=&pagina=&tamanhoPagina=` | embarcador, operador |
+
+Publicar exige o cabeçalho `Idempotency-Key`, um texto escolhido por quem chama. Troque o `TOKEN` pelo de um embarcador:
+
+```bash
+curl -X POST http://localhost:8080/cargas \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Idempotency-Key: pedido-001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "origem": { "cidade": "Sorriso", "latitude": -12.54, "longitude": -55.72 },
+    "destino": { "cidade": "Santos", "latitude": -23.96, "longitude": -46.33 },
+    "pesoKg": 12000,
+    "volumeM3": 40,
+    "tipo": "Granel",
+    "janelaDeColeta": { "inicio": "2027-06-01T08:00:00Z", "fim": "2027-06-01T18:00:00Z" }
+  }'
+```
+
+A primeira chamada devolve 201. Repetida, devolve 200 com a mesma carga.
+
+### Convenções
+
+- Datas sem fuso valem como UTC.
+- `de` e `ate` filtram pela criação da carga e incluem os extremos.
+- Os valores de `tipo` e `status` diferenciam maiúsculas de minúsculas, como aparecem no Swagger.
 
 ## Testar
 
