@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using FreteHub.Api.Autenticacao;
 using FreteHub.Api.Banco;
 using FreteHub.Api.Documentacao;
@@ -25,8 +24,7 @@ builder.Services.AddMediator(opcoes =>
     opcoes.Assemblies = [typeof(Program), typeof(ModuloFrota)];
 });
 builder.Services.AddValidacao(typeof(Program).Assembly, typeof(ModuloFrota).Assembly);
-builder.Services.ConfigureHttpJsonOptions(opcoes =>
-    opcoes.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+builder.Services.AddFormatoJson();
 
 builder.Services.AddFrota();
 builder.Services.AddHostedService<AplicadorDeMigrations<FrotaDbContext>>();

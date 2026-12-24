@@ -17,6 +17,16 @@ public class ContratoDaApiTestes(FreteHubApi api)
     }
 
     [Fact]
+    public async Task Swagger_mostra_os_valores_dos_enums_por_nome()
+    {
+        var documento = await api.CreateClient().GetFromJsonAsync<JsonElement>(
+            "/swagger/v1/swagger.json", TestContext.Current.CancellationToken);
+
+        var tipos = documento.GetProperty("components").GetProperty("schemas").GetProperty("TipoDeVeiculo").GetProperty("enum");
+        Assert.Equal(["Bau", "Sider", "Graneleiro", "Refrigerado"], tipos.EnumerateArray().Select(tipo => tipo.ToString()));
+    }
+
+    [Fact]
     public async Task Versao_desconhecida_devolve_400()
     {
         var resposta = await api.CreateClient().PostAsJsonAsync(
