@@ -1,6 +1,7 @@
 using FreteHub.Cargas.Domain;
 using FreteHub.Cargas.Features.CancelarCarga;
 using FreteHub.Cargas.Features.EntregarCarga;
+using FreteHub.Cargas.Features.ListarCargas;
 using FreteHub.Cargas.Features.ObterCarga;
 using FreteHub.Cargas.Features.PublicarCarga;
 using FreteHub.Cargas.Infra;
@@ -31,5 +32,6 @@ public static class ModuloCargas
         cargas.MapCancelarCarga();
         cargas.MapEntregarCarga();
         cargas.MapObterCarga();
+        cargas.MapListarCargas();
     }
 }
