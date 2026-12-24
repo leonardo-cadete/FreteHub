@@ -6,6 +6,7 @@ using FreteHub.Api.Documentacao;
 using FreteHub.Api.Erros;
 using FreteHub.Api.Features.EmitirToken;
 using FreteHub.Api.Observabilidade;
+using FreteHub.Api.Outbox;
 using FreteHub.Api.Validacao;
 using FreteHub.Cargas;
 using FreteHub.Cargas.Infra;
@@ -50,6 +51,10 @@ builder.Services.AddAlocacao();
 builder.Services.AddHostedService<AplicadorDeMigrations<FrotaDbContext>>();
 builder.Services.AddHostedService<AplicadorDeMigrations<CargasDbContext>>();
 builder.Services.AddHostedService<AplicadorDeMigrations<AlocacaoDbContext>>();
+
+// Depois das migrations: os serviços sobem na ordem de registro, e o despachante precisa das tabelas prontas.
+builder.Services.AddHostedService<DespachanteDoOutbox<FrotaDbContext>>();
+builder.Services.AddHostedService<DespachanteDoOutbox<CargasDbContext>>();
 
 var app = builder.Build();
 
