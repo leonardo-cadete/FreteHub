@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentValidation;
 using FreteHub.Contracts.Comum.Erros;
 using Microsoft.AspNetCore.Diagnostics;
@@ -52,11 +53,14 @@ public sealed class TratadorGlobalDeErros(
 
     private static HttpValidationProblemDetails PayloadInvalido(ValidationException validacao) =>
         new(validacao.Errors
-            .GroupBy(falha => falha.PropertyName)
+            .GroupBy(falha => CaminhoNoPayload(falha.PropertyName))
             .ToDictionary(campo => campo.Key, campo => campo.Select(falha => falha.ErrorMessage).ToArray()))
         {
             Status = StatusCodes.Status400BadRequest,
             Title = "Payload inválido",
             Detail = "Um ou mais campos não passaram na validação."
         };
+
+    private static string CaminhoNoPayload(string propriedade) =>
+        string.Join('.', propriedade.Split('.').Select(JsonNamingPolicy.CamelCase.ConvertName));
 }
