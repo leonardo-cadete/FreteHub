@@ -1,4 +1,5 @@
 using FreteHub.Cargas.Domain;
+using FreteHub.Cargas.Features.ObterCarga;
 using FreteHub.Cargas.Features.PublicarCarga;
 using FreteHub.Cargas.Infra;
 using Microsoft.AspNetCore.Builder;
@@ -25,5 +26,6 @@ public static class ModuloCargas
         var cargas = rotas.MapGroup("/cargas").WithTags("Cargas");
 
         cargas.MapPublicarCarga();
+        cargas.MapObterCarga();
     }
 }
