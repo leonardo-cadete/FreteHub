@@ -10,9 +10,12 @@ public static class ConfiguracaoDeJson
     /// sem configurar as duas, o Swagger anunciaria números que a API recusa.
     /// </summary>
     public static IServiceCollection AddFormatoJson(this IServiceCollection services) => services
-        .ConfigureHttpJsonOptions(opcoes => UsarEnumsPorNome(opcoes.SerializerOptions))
-        .Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(opcoes => UsarEnumsPorNome(opcoes.JsonSerializerOptions));
+        .ConfigureHttpJsonOptions(opcoes => Configurar(opcoes.SerializerOptions))
+        .Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(opcoes => Configurar(opcoes.JsonSerializerOptions));
 
-    private static void UsarEnumsPorNome(JsonSerializerOptions opcoes) =>
+    private static void Configurar(JsonSerializerOptions opcoes)
+    {
         opcoes.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+        opcoes.Converters.Add(new DataComFusoConverter());
+    }
 }
