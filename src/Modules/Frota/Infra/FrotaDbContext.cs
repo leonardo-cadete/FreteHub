@@ -13,6 +13,13 @@ public sealed class FrotaDbContext(DbContextOptions<FrotaDbContext> opcoes) : Db
     public DbSet<Veiculo> Veiculos => Set<Veiculo>();
     public DbSet<MensagemOutbox> Outbox => Set<MensagemOutbox>();
 
+    /// <exception cref="RecursoNaoEncontradoException">O veículo não existe ou é de outra transportadora.</exception>
+    public async Task<Veiculo> ObterVeiculoDaTransportadoraAsync(Guid id, Guid transportadoraId, CancellationToken cancellationToken) =>
+        await Veiculos.SingleOrDefaultAsync(
+            veiculo => veiculo.Id == id && veiculo.TransportadoraId == transportadoraId,
+            cancellationToken)
+        ?? throw new RecursoNaoEncontradoException("Veículo", id);
+
     /// <summary>
     /// Salva e traduz a violação da placa única para erro de negócio. A unicidade é garantida só pelo índice:
     /// consultar antes não evitaria dois cadastros simultâneos.

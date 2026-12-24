@@ -3,6 +3,7 @@ using FluentValidation;
 using FreteHub.Contracts.Comum.Erros;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FreteHub.Api.Erros;
 
@@ -44,6 +45,7 @@ public sealed class TratadorGlobalDeErros(
         BadHttpRequestException requisicao => Problema(requisicao.StatusCode, "Requisição inválida", ExplicarLeitura(requisicao)),
         RecursoNaoEncontradoException => Problema(StatusCodes.Status404NotFound, "Recurso não encontrado", erro.Message),
         ConflitoException => Problema(StatusCodes.Status409Conflict, "Conflito", erro.Message),
+        DbUpdateConcurrencyException => Problema(StatusCodes.Status409Conflict, "Conflito", "O recurso foi alterado por outra requisição. Consulte o estado atual e tente de novo."),
         RegraDeNegocioException => Problema(StatusCodes.Status422UnprocessableEntity, "Regra de negócio violada", erro.Message),
         _ => Problema(StatusCodes.Status500InternalServerError, "Erro interno", "Ocorreu um erro inesperado. Informe o identificador de correlação ao suporte.")
     };

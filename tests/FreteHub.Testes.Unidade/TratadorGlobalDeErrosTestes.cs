@@ -4,6 +4,7 @@ using FreteHub.Api.Erros;
 using FreteHub.Contracts.Comum.Erros;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FreteHub.Testes.Unidade;
@@ -16,6 +17,7 @@ public class TratadorGlobalDeErrosTestes
         { new BadHttpRequestException("corpo ilegível"), 400 },
         { new RecursoNaoEncontradoException("Carga", Guid.Empty), 404 },
         { new ConflitoException("disputa perdida"), 409 },
+        { new DbUpdateConcurrencyException("versão antiga"), 409 },
         { new RegraDeNegocioException("transição inválida"), 422 },
         { new InvalidOperationException("defeito"), 500 }
     };

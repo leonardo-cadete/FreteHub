@@ -1,8 +1,5 @@
 using System.Net;
-using FreteHub.Frota.Infra;
 using FreteHub.Testes.Integracao.Infra;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace FreteHub.Testes.Integracao.Frota;
 
@@ -27,12 +24,7 @@ public class CadastrarVeiculoTestes(FreteHubApi api)
 
         var id = await new VeiculoDeTeste().CadastrarAsync(transportadora);
 
-        await using var escopo = api.Services.CreateAsyncScope();
-        var eventos = await escopo.ServiceProvider.GetRequiredService<FrotaDbContext>().Outbox
-            .Where(mensagem => EF.Functions.JsonContains(mensagem.Conteudo, $$$"""{"Veiculo":{"VeiculoId":"{{{id}}}","Versao":1}}"""))
-            .Select(mensagem => mensagem.Tipo)
-            .ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(["VeiculoCadastrado"], eventos);
+        Assert.Equal(["VeiculoCadastrado v1"], await api.EventosDoVeiculoAsync(id));
     }
 
     [Fact]

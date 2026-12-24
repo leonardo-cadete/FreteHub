@@ -1,4 +1,6 @@
+using FreteHub.Frota.Features.AlterarVeiculo;
 using FreteHub.Frota.Features.CadastrarVeiculo;
+using FreteHub.Frota.Features.InativarVeiculo;
 using FreteHub.Frota.Features.ObterVeiculo;
 using FreteHub.Frota.Infra;
 using Microsoft.AspNetCore.Builder;
@@ -24,6 +26,8 @@ public static class ModuloFrota
         var veiculos = rotas.MapGroup("/frota/veiculos").WithTags("Frota");
 
         veiculos.MapCadastrarVeiculo();
+        veiculos.MapAlterarVeiculo();
+        veiculos.MapInativarVeiculo();
         veiculos.MapObterVeiculo();
     }
 }
