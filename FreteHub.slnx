@@ -4,6 +4,7 @@
     <Project Path="src/FreteHub.Contracts/FreteHub.Contracts.csproj" />
   </Folder>
   <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Cargas/FreteHub.Cargas.csproj" />
     <Project Path="src/Modules/Frota/FreteHub.Frota.csproj" />
   </Folder>
   <Folder Name="/tests/">
