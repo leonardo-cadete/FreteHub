@@ -15,7 +15,14 @@ public sealed class FreteHubApi : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _banco = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
-    public async ValueTask InitializeAsync() => await _banco.StartAsync();
+    public async ValueTask InitializeAsync()
+    {
+        await _banco.StartAsync();
+
+        // Sobe a API já aqui. A subida sob demanda não é segura entre threads: as classes de teste,
+        // que rodam em paralelo, criariam várias instâncias da API ao mesmo tempo.
+        StartServer();
+    }
 
     public override async ValueTask DisposeAsync()
     {
