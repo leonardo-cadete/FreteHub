@@ -53,7 +53,7 @@ public sealed class TratadorGlobalDeErros(
     private static string ExplicarLeitura(BadHttpRequestException requisicao) =>
         requisicao.InnerException is JsonException { Path: { Length: > 0 } campo }
             ? $"O valor de {campo} não pôde ser lido."
-            : "O corpo, a rota ou os parâmetros não puderam ser lidos.";
+            : $"A requisição não pôde ser lida: {requisicao.Message}";
 
     private static ProblemDetails Problema(int status, string titulo, string detalhe) =>
         new() { Status = status, Title = titulo, Detail = detalhe };
