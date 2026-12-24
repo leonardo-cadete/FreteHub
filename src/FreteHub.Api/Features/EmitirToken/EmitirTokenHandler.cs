@@ -47,7 +47,7 @@ public sealed class EmitirTokenHandler(
             IssuedAt = agora.UtcDateTime,
             NotBefore = agora.UtcDateTime,
             Expires = expiraEm.UtcDateTime,
-            SigningCredentials = new SigningCredentials(jwt.Value.ChaveDeAssinatura, SecurityAlgorithms.HmacSha256)
+            SigningCredentials = new SigningCredentials(jwt.Value.CriarChaveDeAssinatura(), SecurityAlgorithms.HmacSha256)
         });
 
         return new TokenEmitido(token, "Bearer", expiraEm);

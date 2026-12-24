@@ -26,7 +26,7 @@ public static class ConfiguracaoDeAutenticacao
                 {
                     ValidIssuer = jwt.Value.Emissor,
                     ValidAudience = jwt.Value.Audiencia,
-                    IssuerSigningKey = jwt.Value.ChaveDeAssinatura,
+                    IssuerSigningKey = jwt.Value.CriarChaveDeAssinatura(),
                     RoleClaimType = UsuarioAutenticado.ClaimDePapel,
                     ClockSkew = TimeSpan.FromSeconds(30)
                 };
