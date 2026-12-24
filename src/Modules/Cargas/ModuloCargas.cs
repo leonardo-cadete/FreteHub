@@ -1,4 +1,9 @@
+using FreteHub.Cargas.Domain;
+using FreteHub.Cargas.Features.PublicarCarga;
 using FreteHub.Cargas.Infra;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,5 +17,13 @@ public static class ModuloCargas
             .UseNpgsql(
                 provedor.GetRequiredService<IConfiguration>().GetConnectionString("FreteHub"),
                 postgres => postgres.MigrationsHistoryTable("__ef_migrations_history", CargasDbContext.Schema))
-            .UseSnakeCaseNamingConvention());
+            .UseSnakeCaseNamingConvention())
+        .AddScoped<IRepositorioDeCargas, RepositorioDeCargas>();
+
+    public static void MapCargas(this IEndpointRouteBuilder rotas)
+    {
+        var cargas = rotas.MapGroup("/cargas").WithTags("Cargas");
+
+        cargas.MapPublicarCarga();
+    }
 }

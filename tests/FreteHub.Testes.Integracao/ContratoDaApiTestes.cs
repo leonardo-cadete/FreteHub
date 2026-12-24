@@ -27,6 +27,17 @@ public class ContratoDaApiTestes(FreteHubApi api)
     }
 
     [Fact]
+    public async Task Swagger_exige_o_cabecalho_de_idempotencia_ao_publicar_carga()
+    {
+        var documento = await api.CreateClient().GetFromJsonAsync<JsonElement>(
+            "/swagger/v1/swagger.json", TestContext.Current.CancellationToken);
+
+        var parametros = documento.GetProperty("paths").GetProperty("/cargas").GetProperty("post").GetProperty("parameters");
+        var cabecalho = parametros.EnumerateArray().Single(p => p.GetProperty("name").GetString() == "Idempotency-Key");
+        Assert.True(cabecalho.GetProperty("required").GetBoolean());
+    }
+
+    [Fact]
     public async Task Versao_desconhecida_devolve_400()
     {
         var resposta = await api.CreateClient().PostAsJsonAsync(

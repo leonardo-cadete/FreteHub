@@ -53,6 +53,7 @@ var api = app.NewVersionedApi()
 
 api.MapEmitirToken();
 api.MapFrota();
+api.MapCargas();
 
 await app.RunAsync();
 
