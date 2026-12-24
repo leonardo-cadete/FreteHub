@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using FreteHub.Api.Autenticacao;
+using FreteHub.Api.Documentacao;
 using FreteHub.Api.Erros;
 using FreteHub.Api.Features.EmitirToken;
 using FreteHub.Api.Observabilidade;
@@ -11,6 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSerilog(log => log.ReadFrom.Configuration(builder.Configuration));
 builder.Services.AddTratamentoDeErros();
 builder.Services.AddAutenticacao(builder.Configuration);
+builder.Services.AddVersionamento();
+builder.Services.AddDocumentacao();
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMediator(opcoes => opcoes.ServiceLifetime = ServiceLifetime.Scoped);
@@ -26,9 +29,16 @@ app.UseTratamentoDeErros();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseSwagger();
+app.UseSwaggerUI();
+
 app.MapHealthChecks("/health");
 
-var api = app.MapGroup("").AddEndpointFilterFactory(FiltroDeValidacao.Criar);
+var api = app.NewVersionedApi()
+    .MapGroup("")
+    .HasApiVersion(1)
+    .AddEndpointFilterFactory(FiltroDeValidacao.Criar);
+
 api.MapEmitirToken();
 
 await app.RunAsync();
