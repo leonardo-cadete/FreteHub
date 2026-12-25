@@ -21,6 +21,10 @@ A carga tem um ciclo de vida, e cada mudança tem regra. O agregado `Carga` é o
 Peso, volume, coordenada, local e janela são value objects. Um valor inválido nem chega a existir.
 Os commands dependem de `IRepositorioDeCargas`, o que permite testá-los com dublê. As consultas projetam direto do `DbContext`, porque não há regra a proteger na leitura.
 
+**Alocação é rica.**
+O veículo sabe se uma carga cabe (`Reservar`), e a alocação é a única que devolve capacidade (`Cancelar` e `Encerrar`, que terminam no mesmo código). Os três caminhos que liberam espaço usam essa regra, em vez de repeti-la.
+A alocação guarda o que reservou e devolve exatamente isso, sem depender do cadastro atual.
+
 ## Eventos
 
 **O outbox fica no schema de cada contexto.**
@@ -66,8 +70,47 @@ Um teste aplica os avisos em todas as ordens possíveis, cada um duas vezes, e o
 
 ## Concorrência
 
+**A reserva bloqueia a carga e depois o veículo, por um instante (`SELECT … FOR UPDATE`).**
+Quem chega depois espera poucos milissegundos, lê a ocupação já atualizada e só então decide. A soma nunca passa do limite, e só recebe 409 quem de fato não coube.
+
+| Alternativa | Por que não |
+|---|---|
+| Token otimista | Com muitos pedidos no mesmo veículo, quase todos colidem. Ou o cliente recebe 409 com espaço livre, ou a API repete a tentativa várias vezes |
+| `UPDATE` atômico com condição | É rápido, mas leva a regra de capacidade para o SQL, fora do domínio |
+| Trava em memória | Só funciona com uma instância da API |
+
+O custo é que quem espera ocupa uma conexão com o banco. A transação é curta e não faz nada além de ler e gravar.
+
+**A ordem é sempre carga, depois veículo.**
+Alocar, cancelar e os avisos de cancelamento e entrega seguem a mesma ordem. Dois pedidos nunca ficam um à espera do outro.
+O bloqueio da carga protege a regra de uma alocação ativa por carga; o do veículo protege a capacidade.
+
+**O banco tem uma segunda barreira.**
+Um índice único parcial recusa duas alocações ativas para a mesma carga, mesmo que um defeito no código deixe passar.
+
+**Os testes disputam de verdade.**
+50 cargas simultâneas em um veículo onde cabem 10 dão exatamente 10 alocações e 40 respostas 409, tanto no limite de peso quanto no de volume. Sem qualquer um dos dois bloqueios, os testes falham.
+Também disputei 200 cargas contra duas instâncias da API no Docker: 10 alocadas, 190 recusadas, em 1,3 segundo.
+
+**Repetir a alocação é reconhecido antes dos filtros.**
+Do contrário, repetir a chamada com o veículo já cheio devolveria 409 para uma carga que está alocada nele.
+
 **Cargas usa controle otimista.**
 Dois pedidos sobre a mesma carga são raros, então não vale a pena bloquear. O `xmin`, coluna que o Postgres muda a cada gravação, denuncia quem leu um estado que já não vale. O comando HTTP que perde recebe 409.
+
+**Uma instância atualiza o banco, e as outras esperam.**
+O bloqueio do EF Core é solto entre uma migration e a seguinte, e duas instâncias subindo juntas em um banco vazio colidiam. Uma trava do Postgres (`pg_advisory_lock`) cobre a atualização inteira.
+
+## Veículos com alocações ativas
+
+**Inativar um veículo mantém as alocações dele.**
+O veículo só deixa de receber novas. A carga pode já estar a caminho, e cancelar em silêncio deixaria o embarcador sem transporte por uma mudança de cadastro. Se for preciso, o operador cancela a alocação.
+
+**Reduzir a capacidade abaixo do reservado é aceito.**
+A Frota não conhece as reservas e não teria como recusar. As alocações continuam, e o veículo só volta a receber cargas quando houver espaço.
+
+**Cancelar ou entregar a carga não gera aviso de volta.**
+A Alocação libera o veículo e não publica `AlocacaoCancelada`: foi de Cargas que a mudança veio, e lá o estado já é final.
 
 ## Idempotência ao publicar
 
@@ -95,6 +138,9 @@ O .NET usaria o fuso do servidor, e o mesmo payload teria horários diferentes n
 
 **Origem igual ao destino é comparada pela coordenada.**
 Um frete dentro da mesma cidade é legítimo, e dois nomes para o mesmo ponto não são dois lugares.
+
+**Alocar uma carga já cancelada ou entregue devolve 422.**
+É uma regra sobre o estado da carga, não uma disputa. Cancelar uma alocação encerrada pela entrega também é 422.
 
 **Entregar logo após alocar pode devolver 422.**
 A carga só passa a Alocada quando o evento da Alocação é processado. É o custo da consistência eventual, e basta repetir a chamada.

@@ -80,6 +80,16 @@ curl -X POST http://localhost:8080/cargas \
 
 A primeira chamada devolve 201. Repetida, devolve 200 com a mesma carga.
 
+### Alocação
+
+| Rota | Quem pode |
+|---|---|
+| `POST /alocacoes` | operador |
+| `POST /alocacoes/{id}/cancelar` | operador |
+| `GET /alocacoes/{id}` | operador |
+
+Alocar recebe `{ "cargaId": "...", "veiculoId": "..." }`. Cargas e veículos chegam à Alocação por eventos, em geral em menos de um segundo. Até lá, a resposta é 404.
+
 ### Convenções
 
 - Datas sem fuso valem como UTC.
