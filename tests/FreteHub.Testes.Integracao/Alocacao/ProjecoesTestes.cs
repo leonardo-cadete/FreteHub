@@ -27,6 +27,35 @@ public class ProjecoesTestes(FreteHubApi api)
     }
 
     [Fact]
+    public async Task Alteracao_do_veiculo_nao_mexe_no_que_esta_reservado()
+    {
+        var retrato = new RetratoDoVeiculo(Guid.NewGuid(), 1, TipoDeVeiculo.Sider, 10_000, 50, -23.55, -46.63, Ativo: true);
+        var carga = Carga.De(new RetratoDaCarga(Guid.NewGuid(), TipoDeCarga.Seca, 1_000, 5, -12.54, -55.72));
+        await api.EntregarAsync(new VeiculoCadastrado(retrato));
+
+        var reservado = await api.LerDaAlocacaoAsync(async alocacao =>
+        {
+            // A projeção lê o veículo antes da reserva e grava depois dela.
+            var lidoAntes = await alocacao.Veiculos.SingleAsync(v => v.Id == retrato.VeiculoId, TestContext.Current.CancellationToken);
+            await api.LerDaAlocacaoAsync(async outra =>
+            {
+                (await outra.Veiculos.SingleAsync(v => v.Id == retrato.VeiculoId)).Reservar(carga);
+                return await outra.SaveChangesAsync(TestContext.Current.CancellationToken);
+            });
+
+            lidoAntes.Atualizar(retrato with { Versao = 2, CapacidadePesoKg = 8_000 });
+            await alocacao.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            return await alocacao.Veiculos.AsNoTracking()
+                .Where(v => v.Id == retrato.VeiculoId)
+                .Select(v => v.Reservado)
+                .SingleAsync(TestContext.Current.CancellationToken);
+        });
+
+        Assert.Equal(carga.Medida, reservado);
+    }
+
+    [Fact]
     public async Task Publicacao_repetida_registra_a_carga_uma_vez()
     {
         var retrato = new RetratoDaCarga(Guid.NewGuid(), TipoDeCarga.Granel, 1_000, 5.25m, -12.54, -55.72);

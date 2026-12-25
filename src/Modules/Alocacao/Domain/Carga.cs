@@ -1,3 +1,4 @@
+using FreteHub.Contracts.Comum.Erros;
 using FreteHub.Contracts.Eventos.Cargas;
 
 namespace FreteHub.Alocacao.Domain;
@@ -17,6 +18,9 @@ public sealed class Carga
     /// <summary>Cancelada ou entregue: não volta a ser elegível.</summary>
     public bool Encerrada { get; private set; }
 
+    /// <summary>Quantas vezes esta carga já foi alocada.</summary>
+    public int UltimaAlocacao { get; private set; }
+
     public static Carga De(RetratoDaCarga retrato) => new()
     {
         Id = retrato.CargaId,
@@ -24,6 +28,10 @@ public sealed class Carga
         Medida = new Medida(retrato.PesoKg, retrato.VolumeM3),
         Origem = new Coordenada(retrato.OrigemLatitude, retrato.OrigemLongitude)
     };
+
+    public int NumerarNovaAlocacao() => Encerrada
+        ? throw new RegraDeNegocioException("A carga foi cancelada ou entregue e não pode mais ser alocada.")
+        : ++UltimaAlocacao;
 
     public void Encerrar() => Encerrada = true;
 }

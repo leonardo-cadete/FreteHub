@@ -1,4 +1,5 @@
 using FreteHub.Alocacao.Domain;
+using FreteHub.Contracts.Comum.Outbox;
 using FreteHub.Contracts.Eventos.Cargas;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +11,8 @@ public sealed class AlocacaoDbContext(DbContextOptions<AlocacaoDbContext> opcoes
 
     public DbSet<Veiculo> Veiculos => Set<Veiculo>();
     public DbSet<Carga> Cargas => Set<Carga>();
+    public DbSet<Domain.Alocacao> Alocacoes => Set<Domain.Alocacao>();
+    public DbSet<MensagemOutbox> Outbox => Set<MensagemOutbox>();
 
     /// <summary>
     /// A cópia local da carga, criada agora se este for o primeiro evento dela a chegar.

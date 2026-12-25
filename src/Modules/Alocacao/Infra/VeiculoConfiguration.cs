@@ -19,6 +19,11 @@ internal sealed class VeiculoConfiguration : IEntityTypeConfiguration<Veiculo>
             capacidade.Property(c => c.PesoKg).HasColumnName("capacidade_peso_kg").HasPrecision(12, 3);
             capacidade.Property(c => c.VolumeM3).HasColumnName("capacidade_volume_m3").HasPrecision(12, 3);
         });
+        veiculo.ComplexProperty(v => v.Reservado, reservado =>
+        {
+            reservado.Property(r => r.PesoKg).HasColumnName("reservado_peso_kg").HasPrecision(12, 3);
+            reservado.Property(r => r.VolumeM3).HasColumnName("reservado_volume_m3").HasPrecision(12, 3);
+        });
         veiculo.ComplexProperty(v => v.Posicao, posicao =>
         {
             posicao.Property(p => p.Latitude).HasColumnName("latitude");
