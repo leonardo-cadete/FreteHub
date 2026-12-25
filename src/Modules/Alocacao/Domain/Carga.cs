@@ -29,9 +29,21 @@ public sealed class Carga
         Origem = new Coordenada(retrato.OrigemLatitude, retrato.OrigemLongitude)
     };
 
-    public int NumerarNovaAlocacao() => Encerrada
-        ? throw new RegraDeNegocioException("A carga foi cancelada ou entregue e não pode mais ser alocada.")
-        : ++UltimaAlocacao;
+    /// <exception cref="RegraDeNegocioException">A carga foi cancelada ou entregue.</exception>
+    public void ExigirAberta()
+    {
+        if (Encerrada)
+        {
+            throw new RegraDeNegocioException("A carga foi cancelada ou entregue e não pode mais ser alocada.");
+        }
+    }
+
+    public int NumerarNovaAlocacao()
+    {
+        ExigirAberta();
+
+        return ++UltimaAlocacao;
+    }
 
     public void Encerrar() => Encerrada = true;
 }
