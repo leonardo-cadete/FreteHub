@@ -1,5 +1,6 @@
 using FreteHub.Contracts.Comum.Outbox;
 using FreteHub.Contracts.Eventos;
+using FreteHub.Contracts.Eventos.Alocacao;
 using FreteHub.Contracts.Eventos.Cargas;
 using FreteHub.Contracts.Eventos.Frota;
 
@@ -18,7 +19,9 @@ public class MensagemOutboxTestes
         new VeiculoInativado(Veiculo),
         new CargaPublicada(Carga),
         new CargaCancelada(Carga),
-        new CargaEntregue(Carga)
+        new CargaEntregue(Carga),
+        new AlocacaoConfirmada(Guid.NewGuid(), Carga.CargaId, 2),
+        new AlocacaoCancelada(Guid.NewGuid(), Carga.CargaId, 2)
     ];
 
     [Theory]

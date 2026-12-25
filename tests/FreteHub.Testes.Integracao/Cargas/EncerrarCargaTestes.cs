@@ -1,5 +1,6 @@
 using System.Net;
 using FreteHub.Cargas.Infra;
+using FreteHub.Contracts.Eventos.Alocacao;
 using FreteHub.Testes.Integracao.Infra;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,7 @@ public class EncerrarCargaTestes(FreteHubApi api)
     {
         var embarcador = await api.EntrarComoAsync("embarcador1");
         var id = await new CargaDeTeste().PublicarAsync(embarcador);
-        await api.ConfirmarAlocacaoAsync(id);
+        await api.EntregarAsync(new AlocacaoConfirmada(Guid.NewGuid(), id, Numero: 1));
 
         var primeira = await embarcador.PostarAsync($"/cargas/{id}/{acao}").LerAsync(HttpStatusCode.OK);
         var segunda = await embarcador.PostarAsync($"/cargas/{id}/{acao}").LerAsync(HttpStatusCode.OK);
