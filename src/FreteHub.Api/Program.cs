@@ -55,6 +55,7 @@ builder.Services.AddHostedService<AplicadorDeMigrations<AlocacaoDbContext>>();
 // Depois das migrations: os serviços sobem na ordem de registro, e o despachante precisa das tabelas prontas.
 builder.Services.AddHostedService<DespachanteDoOutbox<FrotaDbContext>>();
 builder.Services.AddHostedService<DespachanteDoOutbox<CargasDbContext>>();
+builder.Services.AddHostedService<DespachanteDoOutbox<AlocacaoDbContext>>();
 
 var app = builder.Build();
 
@@ -77,6 +78,7 @@ var api = app.NewVersionedApi()
 api.MapEmitirToken();
 api.MapFrota();
 api.MapCargas();
+api.MapAlocacao();
 
 await app.RunAsync();
 
