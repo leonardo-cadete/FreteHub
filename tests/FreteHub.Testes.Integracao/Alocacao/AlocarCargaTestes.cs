@@ -32,6 +32,15 @@ public class AlocarCargaTestes(FreteHubApi api)
     }
 
     [Fact]
+    public async Task Alocacao_desconhecida_devolve_404()
+    {
+        var operador = await api.EntrarComoAsync("operador");
+
+        await operador.BuscarAsync($"/alocacoes/{Guid.NewGuid()}").LerAsync(HttpStatusCode.NotFound);
+        await operador.PostarAsync($"/alocacoes/{Guid.NewGuid()}/cancelar").LerAsync(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Campo_ausente_devolve_400_apontando_o_campo()
     {
         var problema = await (await api.EntrarComoAsync("operador"))
@@ -44,10 +53,12 @@ public class AlocarCargaTestes(FreteHubApi api)
     [Theory]
     [InlineData("transportadora1")]
     [InlineData("embarcador1")]
-    public async Task So_o_operador_aloca(string login)
+    public async Task So_o_operador_mexe_em_alocacoes(string login)
     {
-        await (await api.EntrarComoAsync(login))
-            .PostarAsync("/alocacoes", new { cargaId = Guid.NewGuid(), veiculoId = Guid.NewGuid() })
-            .LerAsync(HttpStatusCode.Forbidden);
+        var usuario = await api.EntrarComoAsync(login);
+
+        await usuario.PostarAsync("/alocacoes", new { cargaId = Guid.NewGuid(), veiculoId = Guid.NewGuid() }).LerAsync(HttpStatusCode.Forbidden);
+        await usuario.PostarAsync($"/alocacoes/{Guid.NewGuid()}/cancelar").LerAsync(HttpStatusCode.Forbidden);
+        await usuario.BuscarAsync($"/alocacoes/{Guid.NewGuid()}").LerAsync(HttpStatusCode.Forbidden);
     }
 }

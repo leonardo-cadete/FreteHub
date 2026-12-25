@@ -1,5 +1,7 @@
 using FreteHub.Alocacao.Domain;
 using FreteHub.Alocacao.Features.AlocarCarga;
+using FreteHub.Alocacao.Features.CancelarAlocacao;
+using FreteHub.Alocacao.Features.ObterAlocacao;
 using FreteHub.Alocacao.Infra;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -25,5 +27,7 @@ public static class ModuloAlocacao
         var alocacoes = rotas.MapGroup("/alocacoes").WithTags("Alocação");
 
         alocacoes.MapAlocarCarga();
+        alocacoes.MapCancelarAlocacao();
+        alocacoes.MapObterAlocacao();
     }
 }
