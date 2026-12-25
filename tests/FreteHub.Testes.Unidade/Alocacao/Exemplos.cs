@@ -13,8 +13,10 @@ public static class Exemplos
         decimal pesoKg = 10_000,
         decimal volumeM3 = 50,
         TipoDeVeiculo tipo = TipoDeVeiculo.Sider,
-        bool ativo = true) =>
-        FreteHub.Alocacao.Domain.Veiculo.De(new RetratoDoVeiculo(Guid.NewGuid(), 1, tipo, pesoKg, volumeM3, -23.55, -46.63, ativo));
+        bool ativo = true,
+        double latitude = -23.55,
+        Guid? id = null) =>
+        FreteHub.Alocacao.Domain.Veiculo.De(new RetratoDoVeiculo(id ?? Guid.NewGuid(), 1, tipo, pesoKg, volumeM3, latitude, -55.72, ativo));
 
     public static Carga Carga(decimal pesoKg = 1_000, decimal volumeM3 = 5, TipoDeCarga tipo = TipoDeCarga.Seca) =>
         FreteHub.Alocacao.Domain.Carga.De(new RetratoDaCarga(Guid.NewGuid(), tipo, pesoKg, volumeM3, -12.54, -55.72));

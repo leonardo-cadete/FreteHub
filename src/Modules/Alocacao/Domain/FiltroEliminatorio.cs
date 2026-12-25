@@ -19,8 +19,8 @@ public sealed record FiltroEliminatorio(MotivoDeEliminacao Motivo, Expression<Fu
             new(MotivoDeEliminacao.Inativo, veiculo => veiculo.Ativo),
             new(MotivoDeEliminacao.TipoIncompativel, veiculo => tipos.Contains(veiculo.Tipo)),
             new(MotivoDeEliminacao.SemCapacidade, veiculo =>
-                veiculo.Reservado.PesoKg + pesoKg <= veiculo.Capacidade.PesoKg
-                && veiculo.Reservado.VolumeM3 + volumeM3 <= veiculo.Capacidade.VolumeM3)
+                veiculo.Capacidade.PesoKg - veiculo.Reservado.PesoKg >= pesoKg
+                && veiculo.Capacidade.VolumeM3 - veiculo.Reservado.VolumeM3 >= volumeM3)
         ];
     }
 
