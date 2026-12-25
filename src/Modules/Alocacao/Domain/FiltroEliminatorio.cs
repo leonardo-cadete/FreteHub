@@ -18,6 +18,7 @@ public sealed record FiltroEliminatorio(MotivoDeEliminacao Motivo, Expression<Fu
         [
             new(MotivoDeEliminacao.Inativo, veiculo => veiculo.Ativo),
             new(MotivoDeEliminacao.TipoIncompativel, veiculo => tipos.Contains(veiculo.Tipo)),
+            // Escrita sobre o espaço livre porque é ele que está no índice ix_veiculos_capacidade_livre.
             new(MotivoDeEliminacao.SemCapacidade, veiculo =>
                 veiculo.Capacidade.PesoKg - veiculo.Reservado.PesoKg >= pesoKg
                 && veiculo.Capacidade.VolumeM3 - veiculo.Reservado.VolumeM3 >= volumeM3)
