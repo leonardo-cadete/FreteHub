@@ -112,6 +112,41 @@ A Frota não conhece as reservas e não teria como recusar. As alocações conti
 **Cancelar ou entregar a carga não gera aviso de volta.**
 A Alocação libera o veículo e não publica `AlocacaoCancelada`: foi de Cargas que a mudança veio, e lá o estado já é final.
 
+## Recomendação
+
+**Cada filtro eliminatório é definido uma vez e usado de duas formas.**
+É uma expressão no domínio. Na recomendação, o EF a traduz para SQL e o banco elimina os veículos. Na alocação, a mesma expressão é conferida sobre o veículo bloqueado. As duas nunca discordam sobre quem pode levar a carga.
+
+**Cada veículo eliminado conta no primeiro filtro que o barrou.**
+A ordem é ativo, tipo e capacidade. Assim a soma dos eliminados com os candidatos dá o total analisado. As contagens e a leitura usam o mesmo instante do banco (`REPEATABLE READ`), então a conta fecha mesmo com alocações acontecendo.
+
+**Os candidatos são lidos um a um, e só os melhores ficam na memória.**
+As notas são calculadas em C#, onde são fáceis de ler e testar, e não em SQL.
+
+**O motor não conhece os critérios.**
+Cada um implementa `ICriterioDeScore` e devolve nota e explicação. Um critério novo é uma classe, uma linha de registro no `ModuloAlocacao` e um peso na configuração.
+
+**Os pesos ficam na configuração e são conferidos na subida.**
+Estão em `Recomendacao:Pesos` e podem ser trocados por variável de ambiente. Critério sem peso, nome errado ou peso negativo impedem a API de subir: melhor do que recomendar errado em silêncio.
+
+**A nota final é a média das notas exibidas.**
+As notas são arredondadas para duas casas antes da média, então quem refizer a conta chega ao mesmo número. O empate é decidido sobre a nota já arredondada, e vence o menor `veiculoId`.
+
+**A distância é em linha reta (Haversine).**
+Rota por estrada exigiria um serviço externo. Para ordenar candidatos em um raio de 500 km, a aproximação basta.
+
+**O índice segue o espaço livre.**
+Ele cobre tipo, peso livre e volume livre, só dos veículos ativos. O custo é uma atualização de índice a cada reserva. Tempo mediano de resposta para uma carga seca, medido no Docker local:
+
+| Veículos | Candidatos | Tempo |
+|---|---|---|
+| 5.000 | 1.626 | 29 ms |
+| 100.000 | 31.758 | 112 ms |
+
+**A recomendação não reserva nada.**
+Entre recomendar e alocar, outro operador pode ocupar o espaço. Por isso a alocação confere tudo de novo.
+Uma carga já alocada também aceita recomendação, para o operador comparar antes de trocar. Uma carga cancelada ou entregue devolve 422.
+
 ## Idempotência ao publicar
 
 **A chave e um resumo do conteúdo ficam na própria carga.**

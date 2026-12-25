@@ -84,11 +84,19 @@ A primeira chamada devolve 201. Repetida, devolve 200 com a mesma carga.
 
 | Rota | Quem pode |
 |---|---|
+| `GET /alocacoes/recomendacoes?cargaId=&top=5` | operador |
 | `POST /alocacoes` | operador |
 | `POST /alocacoes/{id}/cancelar` | operador |
 | `GET /alocacoes/{id}` | operador |
 
 Alocar recebe `{ "cargaId": "...", "veiculoId": "..." }`. Cargas e veículos chegam à Alocação por eventos, em geral em menos de um segundo. Até lá, a resposta é 404.
+
+A recomendação elimina os veículos que não podem levar a carga e dá nota de 0 a 100 aos demais. Os pesos ficam em `Recomendacao:Pesos`, no `appsettings.json`, e podem ser trocados sem recompilar. No serviço `api` do `docker-compose.yml`:
+
+```yaml
+environment:
+  Recomendacao__Pesos__Proximidade: "60"
+```
 
 ### Convenções
 
