@@ -1,5 +1,6 @@
 using System.Net;
 using FreteHub.Alocacao.Domain;
+using FreteHub.Contracts.Eventos.Cargas;
 using FreteHub.Testes.Integracao.Infra;
 
 namespace FreteHub.Testes.Integracao.Alocacao;
@@ -51,6 +52,32 @@ public class ConcorrenciaDaAlocacaoTestes(FreteHubApi api)
         Assert.Equal(19, Contar(respostas, HttpStatusCode.Conflict));
         var ativas = await Task.WhenAll(veiculos.Select(api.AlocacoesAtivasAsync));
         Assert.Equal(1, ativas.Sum());
+    }
+
+    [Fact]
+    public async Task Alocar_cancelar_e_encerrar_ao_mesmo_tempo_mantem_a_conta_do_veiculo_certa()
+    {
+        var veiculo = await api.CriarVeiculoAsync(pesoKg: 10_000, volumeM3: 50);
+        var operador = await api.EntrarComoAsync("operador");
+        var retratos = Enumerable.Range(0, 10)
+            .Select(_ => new RetratoDaCarga(Guid.NewGuid(), TipoDeCarga.Seca, 1_000, 5, -12.54, -55.72))
+            .ToArray();
+        await Task.WhenAll(retratos.Select(retrato => api.EntregarAsync(new CargaPublicada(retrato))));
+        var alocadas = await Task.WhenAll(retratos.Select(async retrato =>
+            (await AlocarAsync(operador, retrato.CargaId, veiculo).LerAsync(HttpStatusCode.Created)).GetProperty("id").GetGuid()));
+        var novas = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => api.CriarCargaAsync(pesoKg: 1_000, volumeM3: 5)));
+
+        // As cinco primeiras são canceladas pelo operador e também entregues; cada uma só pode ser devolvida uma vez.
+        var cancelamentos = alocadas.Take(5).Select(id => operador.PostarAsync($"/alocacoes/{id}/cancelar")).ToArray();
+        var entregas = retratos.Take(5).Select(retrato => api.EntregarAsync(new CargaEntregue(retrato))).ToArray();
+        var alocacoes = novas.Select(carga => AlocarAsync(operador, carga, veiculo)).ToArray();
+        await Task.WhenAll(entregas);
+        var respostas = (await Task.WhenAll(cancelamentos)).Concat(await Task.WhenAll(alocacoes));
+
+        Assert.DoesNotContain(respostas, resposta => resposta.StatusCode == HttpStatusCode.InternalServerError);
+        var ativas = await api.AlocacoesAtivasAsync(veiculo);
+        Assert.InRange(ativas, 5, 10);
+        Assert.Equal(new Medida(ativas * 1_000, ativas * 5), await api.ReservadoNoVeiculoAsync(veiculo));
     }
 
     private static Task<HttpResponseMessage> AlocarAsync(HttpClient operador, Guid cargaId, Guid veiculoId) =>

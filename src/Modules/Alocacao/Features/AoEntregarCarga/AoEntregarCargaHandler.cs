@@ -1,17 +1,28 @@
-using FreteHub.Alocacao.Infra;
+using FreteHub.Alocacao.Domain;
 using FreteHub.Contracts.Eventos.Cargas;
 using Mediator;
 
 namespace FreteHub.Alocacao.Features.AoEntregarCarga;
 
-/// <summary>A carga entregue deixa de ser elegível, mesmo que este evento chegue antes da publicação.</summary>
-public sealed class AoEntregarCargaHandler(AlocacaoDbContext contexto) : INotificationHandler<CargaEntregue>
+/// <summary>
+/// Encerra a alocação ativa e libera a capacidade.
+/// A carga deixa de ser elegível mesmo que este evento chegue antes da publicação.
+/// </summary>
+public sealed class AoEntregarCargaHandler(IRepositorioDeAlocacoes alocacoes, TimeProvider relogio) : INotificationHandler<CargaEntregue>
 {
     public async ValueTask Handle(CargaEntregue evento, CancellationToken cancellationToken)
     {
-        var carga = await contexto.ObterOuRegistrarCargaAsync(evento.Carga, cancellationToken);
+        await using var transacao = await alocacoes.IniciarTransacaoAsync(cancellationToken);
+
+        var carga = await alocacoes.BloquearOuRegistrarCargaAsync(evento.Carga, cancellationToken);
         carga.Encerrar();
 
-        await contexto.SaveChangesAsync(cancellationToken);
+        if (await alocacoes.ObterAtivaDaCargaAsync(carga.Id, cancellationToken) is { } alocacao)
+        {
+            var veiculo = await alocacoes.BloquearVeiculoAsync(alocacao.VeiculoId, cancellationToken);
+            alocacao.Encerrar(veiculo, relogio.GetUtcNow());
+        }
+
+        await transacao.ConfirmarAsync(cancellationToken);
     }
 }
