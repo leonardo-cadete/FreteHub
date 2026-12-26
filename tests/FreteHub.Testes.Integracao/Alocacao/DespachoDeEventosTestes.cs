@@ -60,10 +60,12 @@ public class DespachoDeEventosTestes(FreteHubApi api)
         await Espera.AteAsync(
             () => api.LerDaAlocacaoAsync(alocacao => alocacao.Veiculos.AnyAsync(v => v.Id == seguinte)),
             chegou => chegou);
-        var comFalha = await frota.Outbox.AsNoTracking()
-            .SingleAsync(mensagem => mensagem.Tipo == "EventoDesconhecido", TestContext.Current.CancellationToken);
+
+        // A falha só é gravada no fim do lote, um pouco depois de o veículo chegar.
+        var comFalha = await Espera.AteAsync(
+            () => frota.Outbox.AsNoTracking().SingleAsync(mensagem => mensagem.Tipo == "EventoDesconhecido"),
+            mensagem => mensagem.ProximaTentativaEm is not null);
         Assert.Null(comFalha.ProcessadoEm);
-        Assert.NotNull(comFalha.ProximaTentativaEm);
         Assert.Contains("EventoDesconhecido", comFalha.UltimoErro);
     }
 }
