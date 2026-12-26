@@ -1,3 +1,4 @@
+using Dapper;
 using FreteHub.Cargas.Domain;
 using FreteHub.Cargas.Features.CancelarCarga;
 using FreteHub.Cargas.Features.EntregarCarga;
@@ -17,26 +18,32 @@ namespace FreteHub.Cargas;
 
 public static class ModuloCargas
 {
-    public static IServiceCollection AddCargas(this IServiceCollection services) => services
-        .AddDbContext<CargasDbContext>((provedor, opcoes) =>
-        {
-            var configuracao = provedor.GetRequiredService<IConfiguration>();
-            var relogio = provedor.GetRequiredService<TimeProvider>();
+    public static IServiceCollection AddCargas(this IServiceCollection services)
+    {
+        // Vale para o processo inteiro: o Dapper não guarda conversores por conexão.
+        SqlMapper.AddTypeHandler(new DataEmUtc());
 
-            opcoes
-                .UseNpgsql(
-                    configuracao.GetConnectionString("FreteHub"),
-                    postgres => postgres.MigrationsHistoryTable("__ef_migrations_history", CargasDbContext.Schema))
-                .UseSnakeCaseNamingConvention();
-
-            // Dados de demonstração, carregados pelo EF logo depois das migrations.
-            if (configuracao.GetValue<bool>("Seed"))
+        return services
+            .AddDbContext<CargasDbContext>((provedor, opcoes) =>
             {
-                opcoes.UseAsyncSeeding((contexto, _, cancellationToken) =>
-                    SeedDeCargas.CarregarAsync(contexto, relogio, cancellationToken));
-            }
-        })
-        .AddScoped<IRepositorioDeCargas, RepositorioDeCargas>();
+                var configuracao = provedor.GetRequiredService<IConfiguration>();
+                var relogio = provedor.GetRequiredService<TimeProvider>();
+
+                opcoes
+                    .UseNpgsql(
+                        configuracao.GetConnectionString("FreteHub"),
+                        postgres => postgres.MigrationsHistoryTable("__ef_migrations_history", CargasDbContext.Schema))
+                    .UseSnakeCaseNamingConvention();
+
+                // Dados de demonstração, carregados pelo EF logo depois das migrations.
+                if (configuracao.GetValue<bool>("Seed"))
+                {
+                    opcoes.UseAsyncSeeding((contexto, _, cancellationToken) =>
+                        SeedDeCargas.CarregarAsync(contexto, relogio, cancellationToken));
+                }
+            })
+            .AddScoped<IRepositorioDeCargas, RepositorioDeCargas>();
+    }
 
     public static void MapCargas(this IEndpointRouteBuilder rotas)
     {
