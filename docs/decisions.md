@@ -200,3 +200,38 @@ Um 403 confirmaria que o recurso existe.
 
 **Os usuários e a chave do JWT ficam só na configuração de desenvolvimento.**
 Fora dela a aplicação não sobe sem uma chave, e a lista de usuários fica vazia.
+
+## Dados de demonstração
+
+**O seed chega à Alocação pelos eventos, como qualquer outro dado.**
+Gravar direto nas cópias locais seria mais rápido, mas criaria um segundo caminho, que os contextos não têm em produção. O custo é cerca de meio minuto na primeira subida.
+
+**É sempre o mesmo.**
+Os ids são sequenciais e o sorteio tem semente fixa, então o roteiro do README dá o mesmo resultado em qualquer máquina. Só é carregado em desenvolvimento.
+
+## O que ficou de fora
+
+- **Os itens opcionais.** Preferi usar o tempo em provar os obrigatórios: disputa, queda no meio do envio, eventos invertidos.
+- **Cadastro de usuários.** São fixos, como o enunciado permite. Não há renovação nem revogação de token.
+- **Reenvio de eventos esgotados.** Um evento que falha dez vezes fica no outbox com o erro. Reenviar exige zerar as tentativas direto no banco.
+- **Limpeza do outbox.** Os eventos entregues ficam na tabela. O índice só cobre os pendentes, então a leitura não piora, mas o espaço cresce.
+- **Datas na capacidade.** Uma alocação ativa ocupa o veículo sem considerar a janela de coleta. É uma simplificação do enunciado.
+
+## O que eu faria com mais tempo
+
+Nesta ordem:
+
+1. **Métricas e alertas:** idade do evento pendente mais antigo, eventos esgotados e tempo de espera pelo bloqueio. São os primeiros sinais de problema neste desenho.
+2. **Consumo de eventos em lotes,** para que uma carga grande, como a do seed, chegue em poucos segundos.
+3. **Alocação automática:** tentar o primeiro recomendado e, se a disputa for perdida, os seguintes. É o opcional que mais ajuda o operador.
+4. **Teste de carga** com ferramenta própria, para achar o ponto em que a espera pelo mesmo veículo esgota as conexões.
+5. **Rotina de limpeza e tela de reenvio** do outbox.
+
+## Onde usei IA
+
+Usei o Claude Code, da Anthropic, em todo o projeto. Ele escreveu o código, os testes e a documentação, a partir do enunciado e das minhas orientações.
+
+- **Planejamento:** a arquitetura, a estratégia de concorrência e a ordem das etapas foram propostas por ele em um plano, que aprovei antes de haver código.
+- **Execução:** o trabalho foi dividido em sete etapas, com uma parada para minha revisão ao fim de cada uma.
+- **Decisões minhas:** manter as alocações de um veículo inativado, responder 422 para placa repetida, não permitir alterar nem reativar um veículo inativo, ter um tipo por arquivo, criar o teste que acusa rota sem validador e deixar os opcionais de fora.
+- **Conferência:** além dos testes, a solução foi posta à prova no Docker, com duas instâncias, quedas provocadas e bloqueios retirados de propósito para ver os testes falharem.

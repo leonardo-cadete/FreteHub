@@ -18,6 +18,61 @@ docker compose up
 | Swagger | http://localhost:8080/swagger |
 | Saúde | http://localhost:8080/health |
 | Postgres | `localhost:5433`, banco, usuário e senha `fretehub` |
+| Logs | no console e em arquivo, em `/app/logs` dentro do contêiner |
+
+A primeira subida aplica as migrations e carrega 5.000 veículos e 10 cargas.
+Eles chegam à Alocação pelos eventos, o que leva cerca de meio minuto. Terminou quando a recomendação mostrar `"veiculosAnalisados": 5000`.
+
+Para recomeçar do zero: `docker compose down -v`.
+
+## Experimentar
+
+O roteiro abaixo percorre o fluxo principal e pode ser colado em um terminal Bash. No Windows, use o Git Bash ou faça as mesmas chamadas pelo Swagger.
+
+**1. Entrar como operador**
+
+```bash
+API=http://localhost:8080
+entrar() {
+  curl -s -X POST $API/auth/token -H "Content-Type: application/json" \
+    -d "{\"login\":\"$1\",\"senha\":\"fretehub\"}" | sed 's/.*"accessToken":"\([^"]*\)".*/\1/'
+}
+OPERADOR=$(entrar operador)
+```
+
+**2. Pedir os melhores veículos** para 30 toneladas de grãos, de Sorriso a Santos
+
+```bash
+CARGA=c0000000-0000-0000-0000-000000000001
+curl -s -w "\n" "$API/alocacoes/recomendacoes?cargaId=$CARGA&top=3" -H "Authorization: Bearer $OPERADOR"
+```
+
+A primeira sugestão é o veículo de final `1413`, com nota 93,10.
+
+**3. Alocar a carga nele**
+
+```bash
+alocar() {
+  curl -s -w "\n%{http_code}\n" -X POST $API/alocacoes -H "Authorization: Bearer $OPERADOR" \
+    -H "Content-Type: application/json" -d "{\"cargaId\":\"$1\",\"veiculoId\":\"$2\"}"
+}
+VEICULO=f0000000-0000-0000-0000-000000001413
+alocar $CARGA $VEICULO                                  # 201
+alocar $CARGA $VEICULO                                  # 200: a mesma alocação
+alocar $CARGA f0000000-0000-0000-0000-000000001420      # 409: já está em outro veículo
+alocar c0000000-0000-0000-0000-000000000002 $VEICULO    # 409: não cabe mais
+```
+
+**4. Ver a carga mudar de estado** com o embarcador dono dela, e entregá-la. As pausas dão tempo de o evento chegar ao outro contexto.
+
+```bash
+EMBARCADOR=$(entrar embarcador1)
+sleep 1
+curl -s -w "\n" $API/cargas/$CARGA -H "Authorization: Bearer $EMBARCADOR"                     # "status":"Alocada"
+curl -s -w "\n" -X POST $API/cargas/$CARGA/entregar -H "Authorization: Bearer $EMBARCADOR"    # "status":"Entregue"
+sleep 1
+alocar c0000000-0000-0000-0000-000000000002 $VEICULO    # 201: a entrega liberou o espaço
+```
 
 ## Usuários
 
@@ -31,13 +86,7 @@ Todos usam a senha `fretehub` e existem só em desenvolvimento.
 | `embarcador2` | embarcador | `e0000000-0000-0000-0000-000000000002` |
 | `operador` | operador | (enxerga tudo) |
 
-```bash
-curl -X POST http://localhost:8080/auth/token \
-  -H "Content-Type: application/json" \
-  -d '{"login":"operador","senha":"fretehub"}'
-```
-
-No Swagger, cole o `accessToken` em **Authorize**.
+No Swagger, chame `POST /auth/token` e cole o `accessToken` em **Authorize**.
 
 ## Endpoints
 
@@ -111,3 +160,22 @@ Requer o SDK do .NET 10 ou superior **e o Docker em execução**: os testes de i
 ```bash
 dotnet test
 ```
+
+- **Unidade:** regras da carga, value objects, cada critério de nota, o motor com casos fixos e os handlers com dublês.
+- **Integração:** a disputa pelo mesmo veículo, o fluxo completo entre os contextos, eventos repetidos e fora de ordem, papéis e erros.
+
+## Organização
+
+```
+src/
+  FreteHub.Api/         host, autenticação, tratamento de erros, despachante do outbox
+  FreteHub.Contracts/   eventos de integração e o vocabulário comum
+  Modules/
+    Frota/              cadastro de veículos
+    Cargas/             ciclo de vida da carga
+    Alocacao/           recomendação e reserva
+tests/
+docs/decisions.md
+```
+
+Cada módulo tem `Features/`, com uma pasta por caso de uso, `Domain/` e `Infra/`. Nenhum módulo referencia outro, e um teste garante isso.
