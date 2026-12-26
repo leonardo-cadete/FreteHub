@@ -1,3 +1,4 @@
+using FreteHub.Api.Observabilidade;
 using FreteHub.Contracts.Comum.Outbox;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
@@ -87,12 +88,20 @@ public sealed class DespachanteDoOutbox<TContext>(
     // Cada evento tem o seu escopo: a falha de um não contamina os seguintes.
     private async Task EntregarAsync(MensagemOutbox mensagem, CancellationToken cancellationToken)
     {
+        using var correlacao = EscopoDeCorrelacao.Abrir(mensagem.CorrelacaoId);
+
         try
         {
             await using var escopo = escopos.CreateAsyncScope();
             await escopo.ServiceProvider.GetRequiredService<IPublisher>().Publish((object)mensagem.Abrir(), cancellationToken);
 
             mensagem.MarcarComoProcessada(relogio.GetUtcNow());
+
+            // Só o que veio de uma requisição: o seed encheria o log com uma linha por veículo.
+            if (mensagem.CorrelacaoId is not null)
+            {
+                logger.LogInformation("Evento {Evento} {MensagemId} entregue", mensagem.Tipo, mensagem.Id);
+            }
         }
         catch (Exception erro) when (!cancellationToken.IsCancellationRequested)
         {

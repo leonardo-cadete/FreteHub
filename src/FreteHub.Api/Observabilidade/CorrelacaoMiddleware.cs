@@ -1,10 +1,9 @@
 using System.Text.RegularExpressions;
-using Serilog.Context;
 
 namespace FreteHub.Api.Observabilidade;
 
 /// <summary>
-/// Dá a cada requisição um identificador de correlação, presente em todos os logs e devolvido na resposta.
+/// Dá a cada requisição um identificador de correlação, presente em todos os logs, nos eventos gravados e na resposta.
 /// Quem chama pode enviar o próprio identificador para seguir uma operação entre sistemas.
 /// </summary>
 public sealed partial class CorrelacaoMiddleware(RequestDelegate proximo)
@@ -19,7 +18,7 @@ public sealed partial class CorrelacaoMiddleware(RequestDelegate proximo)
         contexto.TraceIdentifier = correlacaoId;
         contexto.Response.Headers[Cabecalho] = correlacaoId;
 
-        using (LogContext.PushProperty("CorrelacaoId", correlacaoId))
+        using (EscopoDeCorrelacao.Abrir(correlacaoId))
         {
             await proximo(contexto);
         }

@@ -32,11 +32,15 @@ public sealed class MensagemOutbox
     public DateTimeOffset? ProximaTentativaEm { get; private set; }
     public string? UltimoErro { get; private set; }
 
+    /// <summary>Requisição que deu origem ao evento. Nulo quando não houve uma, como no seed.</summary>
+    public string? CorrelacaoId { get; private set; }
+
     public static MensagemOutbox De(IEventoDeIntegracao evento, DateTimeOffset ocorridoEm) => new()
     {
         Tipo = evento.GetType().Name,
         Conteudo = JsonSerializer.Serialize(evento, evento.GetType(), Formato),
-        OcorridoEm = ocorridoEm
+        OcorridoEm = ocorridoEm,
+        CorrelacaoId = Correlacao.Atual
     };
 
     /// <summary>Passou do limite de tentativas. Fica guardada com o último erro, à espera de alguém que a examine.</summary>

@@ -190,6 +190,11 @@ namespace FreteHub.Cargas.Infra.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("conteudo");
 
+                    b.Property<string>("CorrelacaoId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("correlacao_id");
+
                     b.Property<DateTimeOffset>("OcorridoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ocorrido_em");

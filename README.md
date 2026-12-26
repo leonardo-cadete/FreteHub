@@ -150,6 +150,7 @@ environment:
 ### Convenções
 
 - Datas sem fuso valem como UTC.
+- O cabeçalho `X-Correlation-Id` é opcional e volta na resposta. Ele aparece nos logs da requisição e nos da entrega dos eventos que ela gerou.
 - `de` e `ate` filtram pela criação da carga e incluem os extremos.
 - Nos filtros, `tipo` e `status` diferenciam maiúsculas de minúsculas, como aparecem no Swagger. Um filtro vazio é ignorado.
 

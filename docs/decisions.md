@@ -41,6 +41,10 @@ A consequência é que a ordem de entrega não é garantida, e os consumidores n
 **Cada evento é confirmado em separado.**
 Isso isola as falhas, ao custo de uma gravação em disco por evento. Medi cerca de 150 eventos por segundo por instância no Docker local, o bastante para este volume. Consumir em lotes seria o próximo passo.
 
+**O identificador de correlação acompanha o evento.**
+Ele é gravado no outbox com o evento, e o despachante o restaura antes de entregar. Uma busca no log mostra o pedido e o que ele causou nos outros contextos, mesmo que a entrega aconteça minutos depois.
+Fica em uma coluna do outbox, e não no conteúdo do evento, porque diz respeito ao transporte e não ao negócio.
+
 **Todo evento precisa ter consumidor, e o compilador cobra.**
 O Mediator descarta em silêncio um evento que não conhece. Com os contratos registrados nele, um evento sem consumidor passa a ser erro de compilação.
 
