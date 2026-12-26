@@ -239,4 +239,4 @@ Usei o Claude Code, da Anthropic, em todo o projeto. Ele escreveu o código, os 
 - **Planejamento:** a arquitetura, a estratégia de concorrência e a ordem das etapas foram propostas por ele em um plano, que aprovei antes de haver código.
 - **Execução:** o trabalho foi dividido em sete etapas, com uma parada para minha revisão ao fim de cada uma.
 - **Decisões minhas:** manter as alocações de um veículo inativado, responder 422 para placa repetida, não permitir alterar nem reativar um veículo inativo, ter um tipo por arquivo, criar o teste que acusa rota sem validador e deixar os opcionais de fora.
-- **Conferência:** além dos testes, a solução foi posta à prova no Docker, com duas instâncias, quedas provocadas e bloqueios retirados de propósito para ver os testes falharem.
+- **Conferência:** além dos testes, a solução foi posta à prova no Docker, com duas instâncias, quedas provocadas e bloqueios retirados de propósito para ver os testes falharem. No fim, um segundo agente de IA revisou o repositório contra o enunciado, e o que apontou foi corrigido ou registrado neste documento.
