@@ -8,12 +8,11 @@ public sealed class CancelarCargaHandler(IRepositorioDeCargas cargas) : ICommand
 {
     public async ValueTask<CancelarCargaResponse> Handle(CancelarCargaCommand comando, CancellationToken cancellationToken)
     {
-        var carga = await cargas.ObterAsync(comando.Id, comando.EmbarcadorId, cancellationToken);
-
-        if (carga.Cancelar())
-        {
-            await cargas.SalvarAsync(new CargaCancelada(carga.Retratar()), cancellationToken);
-        }
+        var carga = await cargas.AlterarAsync(
+            comando.Id,
+            comando.EmbarcadorId,
+            carga => carga.Cancelar() ? new CargaCancelada(carga.Retratar()) : null,
+            cancellationToken);
 
         return new CancelarCargaResponse(carga.Id, carga.Status);
     }

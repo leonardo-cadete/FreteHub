@@ -26,6 +26,21 @@ public class EncerrarCargaTestes(FreteHubApi api)
         Assert.Equal(["CargaPublicada", evento], await api.EventosDaCargaAsync(id));
     }
 
+    [Theory]
+    [InlineData("cancelar", "CargaCancelada")]
+    [InlineData("entregar", "CargaEntregue")]
+    public async Task Repetir_ao_mesmo_tempo_tambem_devolve_200(string acao, string evento)
+    {
+        var embarcador = await api.EntrarComoAsync("embarcador1");
+        var id = await new CargaDeTeste().PublicarAsync(embarcador);
+        await api.EntregarAsync(new AlocacaoConfirmada(Guid.NewGuid(), id, Numero: 1));
+
+        var respostas = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => embarcador.PostarAsync($"/cargas/{id}/{acao}")));
+
+        Assert.All(respostas, resposta => Assert.Equal(HttpStatusCode.OK, resposta.StatusCode));
+        Assert.Equal(["CargaPublicada", evento], await api.EventosDaCargaAsync(id));
+    }
+
     [Fact]
     public async Task Entregar_carga_sem_alocacao_devolve_422()
     {

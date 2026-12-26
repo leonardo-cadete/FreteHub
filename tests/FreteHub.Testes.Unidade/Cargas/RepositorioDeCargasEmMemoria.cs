@@ -14,29 +14,36 @@ public sealed class RepositorioDeCargasEmMemoria(params Carga[] cargas) : IRepos
     /// <summary>Carga que outra requisição grava entre a consulta da chave e a gravação desta.</summary>
     public Carga? GravadaPorOutraRequisicao { get; init; }
 
-    public Task<Carga> ObterAsync(Guid id, Guid embarcadorId, CancellationToken cancellationToken) =>
-        Task.FromResult(_cargas.SingleOrDefault(carga => carga.Id == id && carga.EmbarcadorId == embarcadorId)
-            ?? throw new RecursoNaoEncontradoException("Carga", id));
+    public Task<Carga> AlterarAsync(
+        Guid id,
+        Guid embarcadorId,
+        Func<Carga, IEventoDeIntegracao?> alterar,
+        CancellationToken cancellationToken)
+    {
+        var carga = _cargas.SingleOrDefault(carga => carga.Id == id && carga.EmbarcadorId == embarcadorId)
+            ?? throw new RecursoNaoEncontradoException("Carga", id);
+
+        if (alterar(carga) is { } evento)
+        {
+            Eventos.Add(evento);
+        }
+
+        return Task.FromResult(carga);
+    }
 
     public Task<Carga?> ObterPelaChaveAsync(Guid embarcadorId, string chaveDeIdempotencia, CancellationToken cancellationToken) =>
         Task.FromResult(_cargas.SingleOrDefault(carga =>
             carga.EmbarcadorId == embarcadorId && carga.ChaveDeIdempotencia == chaveDeIdempotencia));
 
-    public async Task<Carga> AdicionarAsync(Carga carga, IEventoDeIntegracao evento, CancellationToken cancellationToken)
+    public Task<Carga> AdicionarAsync(Carga carga, IEventoDeIntegracao evento, CancellationToken cancellationToken)
     {
         if (GravadaPorOutraRequisicao is not null)
         {
-            return GravadaPorOutraRequisicao;
+            return Task.FromResult(GravadaPorOutraRequisicao);
         }
 
         _cargas.Add(carga);
-        await SalvarAsync(evento, cancellationToken);
-        return carga;
-    }
-
-    public Task SalvarAsync(IEventoDeIntegracao evento, CancellationToken cancellationToken)
-    {
         Eventos.Add(evento);
-        return Task.CompletedTask;
+        return Task.FromResult(carga);
     }
 }

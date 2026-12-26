@@ -8,12 +8,11 @@ public sealed class EntregarCargaHandler(IRepositorioDeCargas cargas) : ICommand
 {
     public async ValueTask<EntregarCargaResponse> Handle(EntregarCargaCommand comando, CancellationToken cancellationToken)
     {
-        var carga = await cargas.ObterAsync(comando.Id, comando.EmbarcadorId, cancellationToken);
-
-        if (carga.Entregar())
-        {
-            await cargas.SalvarAsync(new CargaEntregue(carga.Retratar()), cancellationToken);
-        }
+        var carga = await cargas.AlterarAsync(
+            comando.Id,
+            comando.EmbarcadorId,
+            carga => carga.Entregar() ? new CargaEntregue(carga.Retratar()) : null,
+            cancellationToken);
 
         return new EntregarCargaResponse(carga.Id, carga.Status);
     }

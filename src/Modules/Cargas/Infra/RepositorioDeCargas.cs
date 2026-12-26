@@ -9,11 +9,37 @@ namespace FreteHub.Cargas.Infra;
 
 internal sealed class RepositorioDeCargas(CargasDbContext contexto, TimeProvider relogio) : IRepositorioDeCargas
 {
-    public async Task<Carga> ObterAsync(Guid id, Guid embarcadorId, CancellationToken cancellationToken) =>
-        await contexto.Cargas.SingleOrDefaultAsync(
-            carga => carga.Id == id && carga.EmbarcadorId == embarcadorId,
-            cancellationToken)
-        ?? throw new RecursoNaoEncontradoException("Carga", id);
+    private const int LimiteDeTentativas = 3;
+
+    public async Task<Carga> AlterarAsync(
+        Guid id,
+        Guid embarcadorId,
+        Func<Carga, IEventoDeIntegracao?> alterar,
+        CancellationToken cancellationToken)
+    {
+        for (var tentativa = 1; ; tentativa++)
+        {
+            var carga = await contexto.Cargas.SingleOrDefaultAsync(
+                carga => carga.Id == id && carga.EmbarcadorId == embarcadorId,
+                cancellationToken)
+                ?? throw new RecursoNaoEncontradoException("Carga", id);
+
+            if (alterar(carga) is not { } evento)
+            {
+                return carga;
+            }
+
+            try
+            {
+                await SalvarAsync(evento, cancellationToken);
+                return carga;
+            }
+            catch (DbUpdateConcurrencyException) when (tentativa < LimiteDeTentativas)
+            {
+                contexto.ChangeTracker.Clear();
+            }
+        }
+    }
 
     public Task<Carga?> ObterPelaChaveAsync(Guid embarcadorId, string chaveDeIdempotencia, CancellationToken cancellationToken) =>
         contexto.Cargas.SingleOrDefaultAsync(
@@ -42,7 +68,7 @@ internal sealed class RepositorioDeCargas(CargasDbContext contexto, TimeProvider
         }
     }
 
-    public Task SalvarAsync(IEventoDeIntegracao evento, CancellationToken cancellationToken)
+    private Task SalvarAsync(IEventoDeIntegracao evento, CancellationToken cancellationToken)
     {
         contexto.Outbox.Add(MensagemOutbox.De(evento, relogio.GetUtcNow()));
 
