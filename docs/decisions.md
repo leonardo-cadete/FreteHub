@@ -193,6 +193,7 @@ Se o operador troca o veículo e o embarcador entrega antes de o aviso chegar, a
 
 **Um único lugar associa erro a status HTTP.**
 O domínio e os handlers lançam erros com significado de negócio (`ConflitoException`, `RegraDeNegocioException`, `RecursoNaoEncontradoException`). O tratador global os traduz para Problem Details.
+Os erros que o ASP.NET gera sozinho também saem em português e sem nomes internos. Para os de leitura, o framework só oferece um texto em inglês, que é interpretado. Se ele mudar em uma versão futura, a resposta fica genérica e os testes acusam.
 
 **A validação de entrada é um filtro aplicado a todas as rotas.**
 Ela roda antes do handler. Uma feature nova só declara o seu validador.

@@ -74,7 +74,7 @@ public class ListarVeiculosTestes(FreteHubApi api)
 
         var problema = await operador.BuscarAsync("/frota/veiculos?status=Quebrado").LerAsync(HttpStatusCode.BadRequest);
 
-        Assert.Contains("Status", problema.GetProperty("detail").GetString());
+        Assert.Equal("O valor \"Quebrado\" não é aceito em status.", problema.GetProperty("detail").GetString());
     }
 
     private static async Task CadastrarAsync(HttpClient transportadora, int quantidade, string tipo)

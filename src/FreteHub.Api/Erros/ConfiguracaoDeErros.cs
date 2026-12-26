@@ -6,7 +6,10 @@ public static class ConfiguracaoDeErros
     {
         services.AddExceptionHandler<TratadorGlobalDeErros>();
         services.AddProblemDetails(opcoes => opcoes.CustomizeProblemDetails = contexto =>
-            contexto.ProblemDetails.Extensions["correlacaoId"] = contexto.HttpContext.TraceIdentifier);
+        {
+            TraducaoDoFramework.Traduzir(contexto.ProblemDetails);
+            contexto.ProblemDetails.Extensions["correlacaoId"] = contexto.HttpContext.TraceIdentifier;
+        });
 
         // Sem isto, corpo ilegível vira um 400 vazio fora do ambiente de desenvolvimento.
         services.Configure<RouteHandlerOptions>(opcoes => opcoes.ThrowOnBadRequest = true);

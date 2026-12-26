@@ -57,7 +57,7 @@ public class PublicarCargaTestes(FreteHubApi api)
         var ausente = await new CargaDeTeste().EnviarAsync(embarcador, chave: null).LerAsync(HttpStatusCode.BadRequest);
         var longa = await new CargaDeTeste().EnviarAsync(embarcador, new string('x', 201)).LerAsync(HttpStatusCode.BadRequest);
 
-        Assert.Contains("IdempotencyKey", ausente.GetProperty("detail").GetString());
+        Assert.Equal("Informe o cabeçalho Idempotency-Key.", ausente.GetProperty("detail").GetString());
         Assert.True(longa.GetProperty("errors").TryGetProperty("idempotencyKey", out _), longa.ToString());
     }
 

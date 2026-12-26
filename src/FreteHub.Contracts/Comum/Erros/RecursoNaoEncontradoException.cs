@@ -5,4 +5,4 @@ namespace FreteHub.Contracts.Comum.Erros;
 /// para não revelar a existência de dados alheios.
 /// </summary>
 public sealed class RecursoNaoEncontradoException(string recurso, Guid id)
-    : Exception($"{recurso} {id} não foi encontrado(a).");
+    : Exception($"Não há {recurso.ToLowerInvariant()} com o id {id}.");

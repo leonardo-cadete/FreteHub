@@ -42,19 +42,12 @@ public sealed class TratadorGlobalDeErros(
     private static ProblemDetails Descrever(Exception erro) => erro switch
     {
         ValidationException validacao => PayloadInvalido(validacao),
-        BadHttpRequestException requisicao => Problema(requisicao.StatusCode, "Requisição inválida", ExplicarLeitura(requisicao)),
+        BadHttpRequestException requisicao => Problema(requisicao.StatusCode, "Requisição inválida", ExplicacaoDeLeitura.Explicar(requisicao)),
         RecursoNaoEncontradoException => Problema(StatusCodes.Status404NotFound, "Recurso não encontrado", erro.Message),
         ConflitoException => Problema(StatusCodes.Status409Conflict, "Conflito", erro.Message),
         DbUpdateConcurrencyException => Problema(StatusCodes.Status409Conflict, "Conflito", "O recurso foi alterado por outra requisição. Consulte o estado atual e tente de novo."),
         RegraDeNegocioException => Problema(StatusCodes.Status422UnprocessableEntity, "Regra de negócio violada", erro.Message),
         _ => Problema(StatusCodes.Status500InternalServerError, "Erro interno", "Ocorreu um erro inesperado. Informe o identificador de correlação ao suporte.")
-    };
-
-    private static string ExplicarLeitura(BadHttpRequestException requisicao) => requisicao switch
-    {
-        { InnerException: JsonException { Path: { Length: > 0 } campo } } => $"O valor de {campo} não pôde ser lido.",
-        { Message: var mensagem } when mensagem.Contains("no body was provided") => "O corpo da requisição é obrigatório.",
-        _ => $"A requisição não pôde ser lida: {requisicao.Message}"
     };
 
     private static ProblemDetails Problema(int status, string titulo, string detalhe) =>
