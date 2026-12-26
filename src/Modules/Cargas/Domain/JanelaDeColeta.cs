@@ -7,15 +7,19 @@ public sealed record JanelaDeColeta
 {
     public JanelaDeColeta(DateTimeOffset inicio, DateTimeOffset fim)
     {
-        if (fim <= inicio)
+        Inicio = Ajustar(inicio);
+        Fim = Ajustar(fim);
+
+        if (Fim <= Inicio)
         {
             throw new RegraDeNegocioException("A janela de coleta deve terminar depois do início.");
         }
-
-        Inicio = inicio.ToUniversalTime();
-        Fim = fim.ToUniversalTime();
     }
 
     public DateTimeOffset Inicio { get; }
     public DateTimeOffset Fim { get; }
+
+    // O banco guarda microssegundos. Sem o corte, uma janela menor que isso seria aceita e não poderia ser lida depois.
+    private static DateTimeOffset Ajustar(DateTimeOffset instante) =>
+        instante.ToUniversalTime().AddTicks(-(instante.Ticks % TimeSpan.TicksPerMicrosecond));
 }

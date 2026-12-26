@@ -52,6 +52,10 @@ public class ValueObjectsTestes
         Assert.Throws<RegraDeNegocioException>(() => new JanelaDeColeta(MeioDia, MeioDia.AddHours(duracaoEmHoras)));
 
     [Fact]
+    public void Janela_menor_que_a_precisao_do_banco_e_recusada() =>
+        Assert.Throws<RegraDeNegocioException>(() => new JanelaDeColeta(MeioDia.AddTicks(1), MeioDia.AddTicks(2)));
+
+    [Fact]
     public void Janela_e_guardada_em_utc()
     {
         var brasilia = TimeSpan.FromHours(-3);
