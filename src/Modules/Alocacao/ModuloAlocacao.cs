@@ -1,5 +1,6 @@
 using FreteHub.Alocacao.Domain;
 using FreteHub.Alocacao.Domain.Score;
+using FreteHub.Alocacao.Features.AlocarAutomaticamente;
 using FreteHub.Alocacao.Features.AlocarCarga;
 using FreteHub.Alocacao.Features.CancelarAlocacao;
 using FreteHub.Alocacao.Features.ObterAlocacao;
@@ -50,6 +51,7 @@ public static class ModuloAlocacao
 
         alocacoes.MapRecomendarVeiculos();
         alocacoes.MapAlocarCarga();
+        alocacoes.MapAlocarAutomaticamente();
         alocacoes.MapCancelarAlocacao();
         alocacoes.MapObterAlocacao();
     }

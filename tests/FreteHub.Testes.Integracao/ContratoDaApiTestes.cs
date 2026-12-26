@@ -49,7 +49,7 @@ public class ContratoDaApiTestes(FreteHubApi api)
                 .Select(operacao => (Nome: $"{operacao.Name} {rota.Name}", Respostas: operacao.Value.GetProperty("responses"))))
             .ToArray();
 
-        Assert.Equal(14, operacoes.Length);
+        Assert.Equal(15, operacoes.Length);
         Assert.All(operacoes, operacao => Assert.True(
             operacao.Respostas.TryGetProperty("401", out _) && operacao.Respostas.TryGetProperty("403", out _), operacao.Nome));
     }
