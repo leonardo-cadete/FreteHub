@@ -174,6 +174,37 @@ Ele cobre tipo, peso livre e volume livre, só dos veículos ativos. O custo é 
 Entre recomendar e alocar, outro operador pode ocupar o espaço. Por isso a alocação confere tudo de novo.
 Uma carga já alocada também aceita recomendação, para o operador comparar antes de trocar. Uma carga cancelada ou entregue devolve 422.
 
+## Alocação automática
+
+**A escolha é feita antes, sem bloquear nada.**
+Dar nota aos candidatos leva mais tempo do que reservar. Com a carga bloqueada enquanto isso, quem quisesse cancelá-la ou alocá-la à mão esperaria junto.
+O preço é que a escolha pode envelhecer. Por isso cada tentativa confere o veículo de novo, já bloqueado.
+
+**Cada tentativa tem a sua transação.**
+O Postgres só solta um bloqueio no fim da transação. Com uma só para as três tentativas, um pedido seguraria o veículo recusado enquanto espera o seguinte, e dois pedidos com preferências invertidas travariam um ao outro. Fiz esse teste, e o Postgres acusou o deadlock.
+Assim continua valendo a regra da reserva: uma carga e um veículo por vez, nesta ordem.
+
+**A carga é relida a cada tentativa.**
+Entre duas tentativas, outro pedido pode mexer nela. O EF devolveria a cópia que já tem em memória, e a alocação sairia com um número já usado, que Cargas ignoraria. Por isso toda transação começa esquecendo o que foi lido antes.
+
+**Passa ao seguinte sempre que o veículo não serve mais.**
+O enunciado fala em perder a disputa, mas o veículo também pode ter sido inativado depois da recomendação. Quem chamou não escolheu aquele veículo, então não faz sentido devolver a ele um erro sobre isso.
+
+**Uma carga já alocada devolve 200 com a alocação existente.**
+Vale mesmo que tenha sido alocada à mão. O pedido é "arrume um veículo para esta carga", e ela já tem um. Nesse caso a resposta vem sem a nota, que não fica guardada.
+
+**Sem nenhum veículo disponível, a resposta é 409.**
+Vale para quem perdeu as três tentativas e para quem não encontrou candidato algum. Para quem chama é a mesma situação: agora não há espaço, e daqui a pouco pode haver.
+
+**As features não se chamam, e a sequência da reserva aparece duas vezes.**
+Bloquear, reservar e publicar são os mesmos passos em `AlocarCarga` e em `AlocarAutomaticamente`. As regras estão no domínio, e as duas as usam. O que se repete é a coordenação, que já é diferente: uma recusa o pedido, a outra passa ao próximo veículo.
+
+**O teste disputa três veículos ao mesmo tempo.**
+São 50 cargas para 30 vagas, metade com a preferência invertida. Entram exatamente 30.
+
+**O limite são as três tentativas.**
+Se muitos operadores pedirem ao mesmo tempo cargas da mesma região, todos recebem os mesmos três veículos, e alguém pode ouvir 409 com um quarto ainda livre. Repetir o pedido resolve, porque a recomendação nova já não traz os cheios.
+
 ## Idempotência ao publicar
 
 **A chave e um resumo do conteúdo ficam na própria carga.**
@@ -246,7 +277,11 @@ Os ids são sequenciais e o sorteio tem semente fixa, então o roteiro do README
 
 ## O que ficou de fora
 
-- **Os itens opcionais, menos o teste de carga.** Preferi usar o tempo em provar os obrigatórios: disputa, queda no meio do envio, eventos invertidos. O teste de carga entrou por ser mais uma prova da disputa.
+- **Quatro dos seis itens opcionais.** Fiz o teste de carga, que é mais uma prova da disputa, e a alocação automática, o que mais ajuda o operador. Os outros:
+  - **Carga em texto livre:** traria um provedor externo, com chave, custo e falhas próprias, para uma comodidade distante do desafio central.
+  - **Dapper:** os filtros da recomendação são expressões em C#, usadas também na reserva. Em SQL escrito à mão, a regra existiria duas vezes.
+  - **Behaviors de pipeline:** a validação já acontece antes do handler, e a transação fica à vista em cada um, porque a ordem dos bloqueios faz parte da regra.
+  - **BDD:** os testes já têm nomes que são frases do negócio. Outra ferramenta seria mais uma camada para manter.
 - **Cadastro de usuários.** São fixos, como o enunciado permite. Não há renovação nem revogação de token.
 - **Reenvio de eventos esgotados.** Um evento que falha dez vezes fica no outbox com o erro. Reenviar exige zerar as tentativas direto no banco.
 - **Limpeza do outbox.** Os eventos entregues ficam na tabela. O índice só cobre os pendentes, então a leitura não piora, mas o espaço cresce.
@@ -258,15 +293,14 @@ Nesta ordem:
 
 1. **Métricas e alertas:** idade do evento pendente mais antigo, eventos esgotados e tempo de espera pelo bloqueio. São os primeiros sinais de problema neste desenho.
 2. **Consumo de eventos em lotes,** para que uma carga grande, como a do seed, chegue em poucos segundos.
-3. **Alocação automática:** tentar o primeiro recomendado e, se a disputa for perdida, os seguintes. É o opcional que mais ajuda o operador.
-4. **Limite de alocações simultâneas,** menor que o número de conexões. A disputa por um veículo deixaria de atrasar o resto da API, e o excesso receberia 503 em vez de 500.
-5. **Rotina de limpeza e tela de reenvio** do outbox.
+3. **Limite de alocações simultâneas,** menor que o número de conexões. A disputa por um veículo deixaria de atrasar o resto da API, e o excesso receberia 503 em vez de 500.
+4. **Rotina de limpeza e tela de reenvio** do outbox.
 
 ## Onde usei IA
 
 Usei o Claude Code, da Anthropic, em todo o projeto. Ele escreveu o código, os testes e a documentação, a partir do enunciado e das minhas orientações.
 
 - **Planejamento:** a arquitetura, a estratégia de concorrência e a ordem das etapas foram propostas por ele em um plano, que aprovei antes de haver código.
-- **Execução:** o trabalho foi dividido em sete etapas, com uma parada para minha revisão ao fim de cada uma.
-- **Decisões minhas:** manter as alocações de um veículo inativado, responder 422 para placa repetida, não permitir alterar nem reativar um veículo inativo, ter um tipo por arquivo, criar o teste que acusa rota sem validador e fazer só o teste de carga entre os opcionais.
+- **Execução:** o trabalho foi dividido em sete etapas, com uma parada para minha revisão ao fim de cada uma. Depois vieram dois opcionais, o teste de carga e a alocação automática. As respostas desta última foram propostas por ele e aprovadas por mim antes do código.
+- **Decisões minhas:** manter as alocações de um veículo inativado, responder 422 para placa repetida, não permitir alterar nem reativar um veículo inativo, ter um tipo por arquivo, criar o teste que acusa rota sem validador e fazer, entre os opcionais, o teste de carga e a alocação automática.
 - **Conferência:** além dos testes, a solução foi posta à prova no Docker, com duas instâncias, quedas provocadas e bloqueios retirados de propósito para ver os testes falharem. No fim, um segundo agente de IA revisou o repositório contra o enunciado, e o que apontou foi corrigido ou registrado neste documento.

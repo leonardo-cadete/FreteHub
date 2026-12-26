@@ -74,6 +74,17 @@ sleep 1
 alocar c0000000-0000-0000-0000-000000000002 $VEICULO    # 201: a entrega liberou o espaço
 ```
 
+**5. Deixar a API escolher o veículo** para outra carga
+
+```bash
+automatica() {
+  curl -s -w "\n%{http_code}\n" -X POST $API/alocacoes/automatica -H "Authorization: Bearer $OPERADOR" \
+    -H "Content-Type: application/json" -d "{\"cargaId\":\"$1\"}"
+}
+automatica c0000000-0000-0000-0000-000000000003    # 201: o veículo de final 4027, com nota 94,77 e o motivo
+automatica c0000000-0000-0000-0000-000000000003    # 200: a mesma alocação
+```
+
 ## Usuários
 
 Todos usam a senha `fretehub` e existem só em desenvolvimento.
@@ -135,10 +146,13 @@ A primeira chamada devolve 201. Repetida, devolve 200 com a mesma carga.
 |---|---|
 | `GET /alocacoes/recomendacoes?cargaId=&top=5` | operador |
 | `POST /alocacoes` | operador |
+| `POST /alocacoes/automatica` | operador |
 | `POST /alocacoes/{id}/cancelar` | operador |
 | `GET /alocacoes/{id}` | operador |
 
 Alocar recebe `{ "cargaId": "...", "veiculoId": "..." }`. Cargas e veículos chegam à Alocação por eventos, em geral em menos de um segundo. Até lá, a resposta é 404.
+
+A alocação automática recebe só `{ "cargaId": "..." }`. Ela tenta o veículo mais recomendado e, se ele deixar de servir nesse meio-tempo, os seguintes, até três. Sem nenhum disponível, a resposta é 409.
 
 A recomendação elimina os veículos que não podem levar a carga e dá nota de 0 a 100 aos demais. `top` vai de 1 a 50 e, se omitido, vale 5. Os pesos ficam em `Recomendacao:Pesos`, no `appsettings.json`, e podem ser trocados sem recompilar. No serviço `api` do `docker-compose.yml`:
 
