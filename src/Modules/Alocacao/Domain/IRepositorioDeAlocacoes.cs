@@ -11,6 +11,7 @@ namespace FreteHub.Alocacao.Domain;
 /// </summary>
 public interface IRepositorioDeAlocacoes
 {
+    /// <summary>Começa do zero: o que foi lido antes é esquecido, e cada registro volta a ser lido depois de bloqueado.</summary>
     Task<ITransacao> IniciarTransacaoAsync(CancellationToken cancellationToken);
 
     /// <exception cref="FreteHub.Contracts.Comum.Erros.RecursoNaoEncontradoException">A carga não existe ou ainda não chegou à Alocação.</exception>

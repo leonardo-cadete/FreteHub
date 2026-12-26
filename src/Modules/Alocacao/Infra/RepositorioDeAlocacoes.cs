@@ -13,8 +13,13 @@ namespace FreteHub.Alocacao.Infra;
 /// </summary>
 internal sealed class RepositorioDeAlocacoes(AlocacaoDbContext contexto, TimeProvider relogio) : IRepositorioDeAlocacoes
 {
-    public async Task<ITransacao> IniciarTransacaoAsync(CancellationToken cancellationToken) =>
-        new Transacao(contexto, await contexto.Database.BeginTransactionAsync(cancellationToken));
+    public async Task<ITransacao> IniciarTransacaoAsync(CancellationToken cancellationToken)
+    {
+        // O EF devolveria o objeto que já tem em memória, com valores de antes do bloqueio.
+        contexto.ChangeTracker.Clear();
+
+        return new Transacao(contexto, await contexto.Database.BeginTransactionAsync(cancellationToken));
+    }
 
     public async Task<Carga> BloquearCargaAsync(Guid id, CancellationToken cancellationToken)
     {
