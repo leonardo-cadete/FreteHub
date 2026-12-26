@@ -19,7 +19,7 @@ Ela guarda e divulga dados, e suas regras cabem na validação de entrada e em u
 **Cargas é rica.**
 A carga tem um ciclo de vida, e cada mudança tem regra. O agregado `Carga` é o único que muda o próprio status: não há `set` público, então nenhum handler consegue levar uma carga a um estado proibido.
 Peso, volume, coordenada, local e janela são value objects. Um valor inválido nem chega a existir.
-Os commands dependem de `IRepositorioDeCargas`, o que permite testá-los com dublê. As consultas projetam direto do `DbContext`, porque não há regra a proteger na leitura.
+Os commands dependem de `IRepositorioDeCargas`, o que permite testá-los com dublê. As consultas leem direto do banco, sem repositório, porque não há regra a proteger na leitura.
 
 **Alocação é rica.**
 O veículo sabe se uma carga cabe (`Reservar`), e a alocação é a única que devolve capacidade (`Cancelar` e `Encerrar`, que terminam no mesmo código). Os três caminhos que liberam espaço usam essa regra, em vez de repeti-la.
@@ -205,6 +205,30 @@ São 50 cargas para 30 vagas, metade com a preferência invertida. Entram exatam
 **O limite são as três tentativas.**
 Se muitos operadores pedirem ao mesmo tempo cargas da mesma região, todos recebem os mesmos três veículos, e alguém pode ouvir 409 com um quarto ainda livre. Repetir o pedido resolve, porque a recomendação nova já não traz os cheios.
 
+## Leituras
+
+**As listagens usam Dapper, e o resto usa EF.**
+Quem grava passa pelo modelo, e o EF cuida de rastrear a mudança, da concorrência e do outbox. Uma listagem não tem regra a proteger: só copia colunas para a resposta.
+
+**O total e a página vão ao banco em uma só ida.**
+São dois `SELECT` no mesmo comando. O EF faz uma ida para cada um. Tempo mediano para listar 20 veículos, em 600 chamadas de cada versão:
+
+| | EF, duas idas | Dapper, duas idas | Dapper, uma ida |
+|---|---|---|---|
+| Banco ao lado da API | 2,5 ms | 2,2 ms | 2,0 ms |
+| Banco a quase 3 ms de distância | 7,9 ms | 7,5 ms | 4,6 ms |
+
+A coluna do meio não existe no projeto: serviu para saber de onde vem o ganho. Com o banco ao lado, a troca economiza meio milissegundo, que ninguém percebe. O que pesa é a ida a menos, e só quando há rede no caminho. Listar cargas deu resultado parecido.
+
+**O preço é que o compilador não confere o SQL.**
+Uma coluna renomeada só falha ao rodar. Por isso os testes comparam cada campo da listagem com o da consulta por id, que continua no EF. Eles foram escritos antes da troca e passaram, sem alteração, nas duas versões.
+
+**A recomendação continua no EF.**
+Os filtros dela são expressões em C#, usadas também na reserva. Em SQL escrito à mão, a regra existiria duas vezes.
+
+**No começo, o Dapper ficou de fora.**
+O EF com projeção já lia só o necessário, e isso continua verdade. Mudei de ideia nas listagens pela separação entre gravar e listar e pela ida a menos.
+
 ## Idempotência ao publicar
 
 **A chave e um resumo do conteúdo ficam na própria carga.**
@@ -277,10 +301,9 @@ Os ids são sequenciais e o sorteio tem semente fixa, então o roteiro do README
 
 ## O que ficou de fora
 
-- **Quatro dos seis itens opcionais.** Fiz o teste de carga, que é mais uma prova da disputa, e a alocação automática, o que mais ajuda o operador. Os outros:
+- **Três dos seis itens opcionais.** Fiz o teste de carga, que é mais uma prova da disputa, a alocação automática, o que mais ajuda o operador, e o Dapper nas listagens. Os outros:
   - **Carga em texto livre:** por prazo e prioridade. Além disso, traria um provedor externo, com chave, custo e falhas próprias, para uma comodidade distante do desafio central.
   - **BDD:** também por prazo e prioridade. Os testes já têm nomes que são frases do negócio, e outra ferramenta seria mais uma camada para manter.
-  - **Dapper:** os filtros da recomendação são expressões em C#, usadas também na reserva. Em SQL escrito à mão, a regra existiria duas vezes. Nas listagens, o EF com projeção já lê só o necessário.
   - **Behaviors de pipeline:** a validação já acontece antes do handler, e a transação fica à vista em cada um, porque a ordem dos bloqueios faz parte da regra.
 - **Cadastro de usuários.** São fixos, como o enunciado permite. Não há renovação nem revogação de token.
 - **Reenvio de eventos esgotados.** Um evento que falha dez vezes fica no outbox com o erro. Reenviar exige zerar as tentativas direto no banco.
@@ -301,6 +324,6 @@ Nesta ordem:
 Usei o Claude Code, da Anthropic, em todo o projeto. Ele escreveu o código, os testes e a documentação, a partir do enunciado e das minhas orientações.
 
 - **Planejamento:** a arquitetura, a estratégia de concorrência e a ordem das etapas foram propostas por ele em um plano, que aprovei antes de haver código.
-- **Execução:** o trabalho foi dividido em sete etapas, com uma parada para minha revisão ao fim de cada uma. Depois vieram dois opcionais, o teste de carga e a alocação automática. As respostas desta última foram propostas por ele e aprovadas por mim antes do código.
-- **Decisões minhas:** manter as alocações de um veículo inativado, responder 422 para placa repetida, não permitir alterar nem reativar um veículo inativo, ter um tipo por arquivo, criar o teste que acusa rota sem validador e fazer, entre os opcionais, o teste de carga e a alocação automática.
+- **Execução:** o trabalho foi dividido em sete etapas, com uma parada para minha revisão ao fim de cada uma. Depois vieram três opcionais: o teste de carga, a alocação automática e o Dapper nas listagens. As respostas da alocação automática foram propostas por ele e aprovadas por mim antes do código.
+- **Decisões minhas:** manter as alocações de um veículo inativado, responder 422 para placa repetida, não permitir alterar nem reativar um veículo inativo, ter um tipo por arquivo, criar o teste que acusa rota sem validador e fazer, entre os opcionais, o teste de carga, a alocação automática e o Dapper nas listagens. Este último partiu do que costumo usar: EF onde o modelo importa e Dapper em listas. Ele mediu antes e avisou que o ganho seria pequeno, e mantive a escolha.
 - **Conferência:** além dos testes, a solução foi posta à prova no Docker, com duas instâncias, quedas provocadas e bloqueios retirados de propósito para ver os testes falharem. Ao fim das sete etapas, um segundo agente de IA revisou o repositório contra o enunciado, e o que apontou foi corrigido ou registrado neste documento.
