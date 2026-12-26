@@ -114,6 +114,9 @@ O veículo só deixa de receber novas. A carga pode já estar a caminho, e cance
 **Reduzir a capacidade abaixo do reservado é aceito.**
 A Frota não conhece as reservas e não teria como recusar. As alocações continuam, e o veículo só volta a receber cargas quando houver espaço.
 
+**Trocar o tipo do veículo também é aceito.**
+O motivo é o mesmo: a Frota não sabe o que ele leva. As alocações continuam, mesmo que a carga não combine com o tipo novo, e só as próximas seguem o tipo novo. Se for preciso, o operador cancela a alocação.
+
 **Cancelar ou entregar a carga não gera aviso de volta.**
 A Alocação libera o veículo e não publica `AlocacaoCancelada`: foi de Cargas que a mudança veio, e lá o estado já é final.
 
@@ -143,12 +146,12 @@ As notas são arredondadas para duas casas antes da média, então quem refizer 
 Rota por estrada exigiria um serviço externo. Para ordenar candidatos em um raio de 500 km, a aproximação basta.
 
 **O índice segue o espaço livre.**
-Ele cobre tipo, peso livre e volume livre, só dos veículos ativos. O custo é uma atualização de índice a cada reserva. Tempo mediano de resposta para uma carga seca, medido no Docker local:
+Ele cobre tipo, peso livre e volume livre, só dos veículos ativos. O custo é uma atualização de índice a cada reserva. Tempo mediano de resposta para a carga seca `c0000000-0000-0000-0000-000000000003`, medido no Docker local logo após o seed. Para chegar a 100.000, a mesma frota foi repetida 20 vezes:
 
 | Veículos | Candidatos | Tempo |
 |---|---|---|
-| 5.000 | 1.626 | 29 ms |
-| 100.000 | 31.758 | 112 ms |
+| 5.000 | 2.691 | 23 ms |
+| 100.000 | 53.820 | 153 ms |
 
 **A recomendação não reserva nada.**
 Entre recomendar e alocar, outro operador pode ocupar o espaço. Por isso a alocação confere tudo de novo.
@@ -190,6 +193,9 @@ A carga só passa a Alocada quando o evento da Alocação é processado. É o cu
 
 **Entregar no meio de uma realocação pode guardar a alocação anterior.**
 Se o operador troca o veículo e o embarcador entrega antes de o aviso chegar, a carga fica com o `alocacaoId` que conhecia. A capacidade é liberada corretamente, porque a Alocação usa a alocação ativa dela, e não a que a carga informa.
+
+**Entregar enquanto o operador cancela a alocação pode valer para os dois.**
+A carga termina Entregue, e a alocação, Cancelada. Cada contexto decide com o que sabe naquele instante. A capacidade é devolvida uma única vez. Para impedir, a entrega teria de consultar a Alocação antes, e os dois contextos deixariam de ser independentes.
 
 **Um único lugar associa erro a status HTTP.**
 O domínio e os handlers lançam erros com significado de negócio (`ConflitoException`, `RegraDeNegocioException`, `RecursoNaoEncontradoException`). O tratador global os traduz para Problem Details.
