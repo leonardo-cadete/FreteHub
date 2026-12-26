@@ -36,7 +36,9 @@ public class RecomendarVeiculosTestes(FreteHubApi api)
         contexto.AddRange([carga, perto, longe, quaseCheio, semPeso, semVolume, incompativel, .. inativos]);
         await contexto.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var resposta = await new RecomendarVeiculosHandler(contexto, instancia.GetRequiredService<MotorDeRecomendacao>())
+        var resposta = await new RecomendarVeiculosHandler(
+                escopo.ServiceProvider.GetRequiredService<ILeituraParaRecomendacao>(),
+                instancia.GetRequiredService<MotorDeRecomendacao>())
             .Handle(new RecomendarVeiculosQuery(carga.Id, Top: 2), TestContext.Current.CancellationToken);
 
         Assert.Equal(8, resposta.VeiculosAnalisados);

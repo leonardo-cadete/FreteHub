@@ -1,48 +1,35 @@
-using System.Data;
 using FreteHub.Alocacao.Domain;
 using FreteHub.Alocacao.Domain.Score;
-using FreteHub.Alocacao.Infra;
-using FreteHub.Contracts.Comum.Erros;
 using Mediator;
-using Microsoft.EntityFrameworkCore;
 
 namespace FreteHub.Alocacao.Features.RecomendarVeiculos;
 
-public sealed class RecomendarVeiculosHandler(AlocacaoDbContext contexto, MotorDeRecomendacao motor)
+public sealed class RecomendarVeiculosHandler(ILeituraParaRecomendacao leitura, MotorDeRecomendacao motor)
     : IQueryHandler<RecomendarVeiculosQuery, RecomendarVeiculosResponse>
 {
     public async ValueTask<RecomendarVeiculosResponse> Handle(RecomendarVeiculosQuery consulta, CancellationToken cancellationToken)
     {
-        // Todas as leituras enxergam o banco no mesmo instante. Sem isso, as contagens poderiam não fechar entre si.
-        await using var transacao = await contexto.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        // Sem um instante único, uma alocação feita entre duas contagens impediria a soma de fechar.
+        await using var instante = await leitura.FixarInstanteAsync(cancellationToken);
 
-        var carga = await contexto.Cargas.AsNoTracking().SingleOrDefaultAsync(c => c.Id == consulta.CargaId, cancellationToken)
-            ?? throw new RecursoNaoEncontradoException("Carga", consulta.CargaId);
+        var carga = await leitura.ObterCargaAsync(consulta.CargaId, cancellationToken);
         carga.ExigirAberta();
 
-        var veiculos = contexto.Veiculos.AsNoTracking();
-        var analisados = await veiculos.CountAsync(cancellationToken);
+        var aplicados = new List<FiltroEliminatorio>();
+        var analisados = await leitura.ContarVeiculosAsync(aplicados, cancellationToken);
         var restantes = analisados;
         var eliminados = new List<VeiculosEliminados>();
 
         foreach (var filtro in FiltroEliminatorio.Para(carga))
         {
-            veiculos = veiculos.Where(filtro.Condicao);
+            aplicados.Add(filtro);
 
-            var aprovados = await veiculos.CountAsync(cancellationToken);
+            var aprovados = await leitura.ContarVeiculosAsync(aplicados, cancellationToken);
             eliminados.Add(new VeiculosEliminados(filtro.Motivo, restantes - aprovados));
             restantes = aprovados;
         }
 
-        // Campo a campo: com os objetos de valor inteiros, o EF leria todas as colunas do veículo.
-        var candidatos = veiculos
-            .Select(veiculo => new Candidato(
-                veiculo.Id,
-                new Medida(veiculo.Capacidade.PesoKg, veiculo.Capacidade.VolumeM3),
-                new Medida(veiculo.Reservado.PesoKg, veiculo.Reservado.VolumeM3),
-                new Coordenada(veiculo.Posicao.Latitude, veiculo.Posicao.Longitude)))
-            .AsAsyncEnumerable();
-        var recomendacoes = await motor.EscolherAsync(carga, candidatos, consulta.Top, cancellationToken);
+        var recomendacoes = await motor.EscolherAsync(carga, leitura.LerCandidatos(aplicados), consulta.Top, cancellationToken);
 
         return new RecomendarVeiculosResponse(carga.Id, analisados, eliminados, restantes, recomendacoes);
     }

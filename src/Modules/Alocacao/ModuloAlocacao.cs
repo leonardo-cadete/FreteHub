@@ -24,6 +24,7 @@ public static class ModuloAlocacao
                 postgres => postgres.MigrationsHistoryTable("__ef_migrations_history", AlocacaoDbContext.Schema))
             .UseSnakeCaseNamingConvention())
         .AddScoped<IRepositorioDeAlocacoes, RepositorioDeAlocacoes>()
+        .AddScoped<ILeituraParaRecomendacao, LeituraParaRecomendacao>()
         .AddRecomendacao();
 
     private static IServiceCollection AddRecomendacao(this IServiceCollection services)
