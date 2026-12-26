@@ -50,10 +50,12 @@ public sealed class TratadorGlobalDeErros(
         _ => Problema(StatusCodes.Status500InternalServerError, "Erro interno", "Ocorreu um erro inesperado. Informe o identificador de correlação ao suporte.")
     };
 
-    private static string ExplicarLeitura(BadHttpRequestException requisicao) =>
-        requisicao.InnerException is JsonException { Path: { Length: > 0 } campo }
-            ? $"O valor de {campo} não pôde ser lido."
-            : $"A requisição não pôde ser lida: {requisicao.Message}";
+    private static string ExplicarLeitura(BadHttpRequestException requisicao) => requisicao switch
+    {
+        { InnerException: JsonException { Path: { Length: > 0 } campo } } => $"O valor de {campo} não pôde ser lido.",
+        { Message: var mensagem } when mensagem.Contains("no body was provided") => "O corpo da requisição é obrigatório.",
+        _ => $"A requisição não pôde ser lida: {requisicao.Message}"
+    };
 
     private static ProblemDetails Problema(int status, string titulo, string detalhe) =>
         new() { Status = status, Title = titulo, Detail = detalhe };

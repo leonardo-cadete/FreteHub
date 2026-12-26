@@ -15,6 +15,12 @@ public static class ConfiguracaoDeErros
     }
 
     public static IApplicationBuilder UseTratamentoDeErros(this IApplicationBuilder app) => app
+        .Use((contexto, proximo) =>
+        {
+            // A API só fala JSON. Sem isto, quem pede outro formato recebe o erro sem corpo, ou um 500 no lugar dele.
+            contexto.Request.Headers.Accept = "application/json";
+            return proximo(contexto);
+        })
         .UseExceptionHandler()
         .UseStatusCodePages();
 }

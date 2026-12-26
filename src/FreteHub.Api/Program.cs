@@ -62,6 +62,7 @@ var app = builder.Build();
 app.UseMiddleware<CorrelacaoMiddleware>();
 app.UseSerilogRequestLogging();
 app.UseTratamentoDeErros();
+app.UseMiddleware<ParametrosVaziosMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 
