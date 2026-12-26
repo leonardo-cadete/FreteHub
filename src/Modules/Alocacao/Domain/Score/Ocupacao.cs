@@ -5,10 +5,10 @@ public sealed record Ocupacao(decimal Peso, decimal Volume)
 {
     public decimal Maior => Math.Max(Peso, Volume);
 
-    public static Ocupacao DepoisDeReceber(Carga carga, Veiculo veiculo)
+    public static Ocupacao DepoisDeReceber(Carga carga, Candidato candidato)
     {
-        var total = veiculo.Reservado + carga.Medida;
+        var total = candidato.Reservado + carga.Medida;
 
-        return new Ocupacao(total.PesoKg / veiculo.Capacidade.PesoKg, total.VolumeM3 / veiculo.Capacidade.VolumeM3);
+        return new Ocupacao(total.PesoKg / candidato.Capacidade.PesoKg, total.VolumeM3 / candidato.Capacidade.VolumeM3);
     }
 }

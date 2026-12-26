@@ -5,9 +5,9 @@ public sealed class Equilibrio : ICriterioDeScore
 {
     public string Nome => nameof(Equilibrio);
 
-    public Avaliacao Avaliar(Carga carga, Veiculo veiculo)
+    public Avaliacao Avaliar(Carga carga, Candidato candidato)
     {
-        var ocupacao = Ocupacao.DepoisDeReceber(carga, veiculo);
+        var ocupacao = Ocupacao.DepoisDeReceber(carga, candidato);
 
         return new Avaliacao(
             100 * (1 - Math.Abs(ocupacao.Peso - ocupacao.Volume)),

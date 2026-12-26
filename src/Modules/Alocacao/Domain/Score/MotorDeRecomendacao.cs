@@ -13,15 +13,15 @@ public sealed class MotorDeRecomendacao(IEnumerable<ICriterioDeScore> criterios,
     /// <summary>Lê um candidato por vez e guarda só os melhores: a memória não cresce com a frota.</summary>
     public async Task<IReadOnlyList<Recomendacao>> EscolherAsync(
         Carga carga,
-        IAsyncEnumerable<Veiculo> candidatos,
+        IAsyncEnumerable<Candidato> candidatos,
         int quantos,
         CancellationToken cancellationToken)
     {
         var melhores = new SortedSet<Recomendacao>(MelhorPrimeiro);
 
-        await foreach (var veiculo in candidatos.WithCancellation(cancellationToken))
+        await foreach (var candidato in candidatos.WithCancellation(cancellationToken))
         {
-            melhores.Add(Avaliar(carga, veiculo));
+            melhores.Add(Avaliar(carga, candidato));
 
             if (melhores.Count > quantos)
             {
@@ -32,16 +32,16 @@ public sealed class MotorDeRecomendacao(IEnumerable<ICriterioDeScore> criterios,
         return [.. melhores];
     }
 
-    private Recomendacao Avaliar(Carga carga, Veiculo veiculo)
+    private Recomendacao Avaliar(Carga carga, Candidato candidato)
     {
-        var avaliacoes = Array.ConvertAll(_criterios, item => (item.Criterio, item.Peso, Avaliacao: item.Criterio.Avaliar(carga, veiculo)));
+        var avaliacoes = Array.ConvertAll(_criterios, item => (item.Criterio, item.Peso, Avaliacao: item.Criterio.Avaliar(carga, candidato)));
 
         // Arredonda antes da média, para que ela possa ser refeita a partir das notas exibidas.
         var notas = Array.ConvertAll(avaliacoes, item => new NotaDoCriterio(item.Criterio.Nome, item.Peso, Arredondar(item.Avaliacao.Nota)));
         var media = notas.Sum(nota => nota.Peso * nota.Nota) / notas.Sum(nota => nota.Peso);
 
         return new Recomendacao(
-            veiculo.Id,
+            candidato.VeiculoId,
             Arredondar(media),
             notas,
             string.Join(' ', avaliacoes.Select(item => item.Avaliacao.Explicacao)));

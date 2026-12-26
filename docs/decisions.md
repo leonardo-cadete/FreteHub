@@ -127,6 +127,8 @@ A ordem é ativo, tipo e capacidade. Assim a soma dos eliminados com os candidat
 
 **Os candidatos são lidos um a um, e só os melhores ficam na memória.**
 As notas são calculadas em C#, onde são fáceis de ler e testar, e não em SQL.
+A consulta projeta cada veículo em um `Candidato`, só com o que os critérios usam: id, capacidade, ocupação e posição. Recomendar é leitura, então o motor não recebe o agregado, que sabe reservar.
+A carga é a exceção: é um registro só, e o agregado diz se ela ainda está aberta e quais filtros se aplicam.
 
 **O motor não conhece os critérios.**
 Cada um implementa `ICriterioDeScore` e devolve nota e explicação. Um critério novo é uma classe, uma linha de registro no `ModuloAlocacao` e um peso na configuração.

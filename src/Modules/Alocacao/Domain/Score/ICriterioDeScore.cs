@@ -8,5 +8,5 @@ public interface ICriterioDeScore
 {
     string Nome { get; }
 
-    Avaliacao Avaliar(Carga carga, Veiculo veiculo);
+    Avaliacao Avaliar(Carga carga, Candidato candidato);
 }

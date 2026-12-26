@@ -34,7 +34,15 @@ public sealed class RecomendarVeiculosHandler(AlocacaoDbContext contexto, MotorD
             restantes = aprovados;
         }
 
-        var recomendacoes = await motor.EscolherAsync(carga, veiculos.AsAsyncEnumerable(), consulta.Top, cancellationToken);
+        // Campo a campo: com os objetos de valor inteiros, o EF leria todas as colunas do veículo.
+        var candidatos = veiculos
+            .Select(veiculo => new Candidato(
+                veiculo.Id,
+                new Medida(veiculo.Capacidade.PesoKg, veiculo.Capacidade.VolumeM3),
+                new Medida(veiculo.Reservado.PesoKg, veiculo.Reservado.VolumeM3),
+                new Coordenada(veiculo.Posicao.Latitude, veiculo.Posicao.Longitude)))
+            .AsAsyncEnumerable();
+        var recomendacoes = await motor.EscolherAsync(carga, candidatos, consulta.Top, cancellationToken);
 
         return new RecomendarVeiculosResponse(carga.Id, analisados, eliminados, restantes, recomendacoes);
     }

@@ -16,10 +16,10 @@ public class MotorDeRecomendacaoTestes
         var motor = new MotorDeRecomendacao(
             [new Proximidade(), new Aproveitamento(), new Equilibrio()],
             new Dictionary<string, decimal> { ["Proximidade"] = 40, ["Aproveitamento"] = 35, ["Equilibrio"] = 25 });
-        var veiculo = Veiculo(pesoKg: 10_000, volumeM3: 50, latitude: -13.54);
+        var candidato = Candidato(pesoKg: 10_000, volumeM3: 50, latitude: -13.54);
 
         var recomendacao = Assert.Single(await motor.EscolherAsync(
-            Carga(pesoKg: 8_000, volumeM3: 10), EmFluxo(veiculo), 5, TestContext.Current.CancellationToken));
+            Carga(pesoKg: 8_000, volumeM3: 10), EmFluxo(candidato), 5, TestContext.Current.CancellationToken));
 
         Assert.Equal(
             [new("Proximidade", 40, 77.76m), new("Aproveitamento", 35, 80), new("Equilibrio", 25, 40)],
@@ -60,7 +60,7 @@ public class MotorDeRecomendacaoTestes
             [new CriterioFixo("Antigo", _ => 100), new CriterioFixo("Novo", _ => 0)],
             new Dictionary<string, decimal> { ["Antigo"] = 1, ["Novo"] = 3 });
 
-        var recomendacao = Assert.Single(await motor.EscolherAsync(Carga(), EmFluxo(Veiculo()), 5, TestContext.Current.CancellationToken));
+        var recomendacao = Assert.Single(await motor.EscolherAsync(Carga(), EmFluxo(Candidato()), 5, TestContext.Current.CancellationToken));
 
         Assert.Equal(25, recomendacao.Nota);
         Assert.Equal("Antigo explicado. Novo explicado.", recomendacao.Justificativa);
@@ -69,11 +69,11 @@ public class MotorDeRecomendacaoTestes
     private static async Task<IEnumerable<Guid>> EscolherAsync(int quantos, Func<Guid, decimal> nota, params Guid[] ids)
     {
         var motor = new MotorDeRecomendacao([new CriterioFixo("Fixo", nota)], new Dictionary<string, decimal> { ["Fixo"] = 1 });
-        var veiculos = ids.Select(id => Veiculo(id: id)).ToArray();
+        var candidatos = ids.Select(id => Candidato(id: id)).ToArray();
 
-        return (await motor.EscolherAsync(Carga(), EmFluxo(veiculos), quantos, TestContext.Current.CancellationToken))
+        return (await motor.EscolherAsync(Carga(), EmFluxo(candidatos), quantos, TestContext.Current.CancellationToken))
             .Select(recomendacao => recomendacao.VeiculoId);
     }
 
-    private static IAsyncEnumerable<Veiculo> EmFluxo(params Veiculo[] veiculos) => veiculos.ToAsyncEnumerable();
+    private static IAsyncEnumerable<Candidato> EmFluxo(params Candidato[] candidatos) => candidatos.ToAsyncEnumerable();
 }

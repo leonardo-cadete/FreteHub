@@ -14,7 +14,7 @@ public class CriteriosDeScoreTestes
     [InlineData(-22.54, 0, "1112 km")]
     public void Proximidade_cai_com_a_distancia_e_zera_aos_500_km(double latitude, decimal nota, string trecho)
     {
-        var avaliacao = new Proximidade().Avaliar(Carga(), Veiculo(latitude: latitude));
+        var avaliacao = new Proximidade().Avaliar(Carga(), Candidato(latitude: latitude));
 
         Assert.Equal(nota, avaliacao.Nota, precision: 2);
         Assert.Contains(trecho, avaliacao.Explicacao);
@@ -26,10 +26,9 @@ public class CriteriosDeScoreTestes
     [InlineData(7_000, 5, 100, "100%")]
     public void Aproveitamento_e_a_maior_ocupacao_contando_o_que_ja_estava_reservado(decimal pesoKg, decimal volumeM3, decimal nota, string trecho)
     {
-        var veiculo = Veiculo(pesoKg: 10_000, volumeM3: 50);
-        veiculo.Reservar(Carga(pesoKg: 3_000, volumeM3: 2.5m));
+        var candidato = Candidato(pesoKg: 10_000, volumeM3: 50, reservado: new Medida(3_000, 2.5m));
 
-        var avaliacao = new Aproveitamento().Avaliar(Carga(pesoKg, volumeM3), veiculo);
+        var avaliacao = new Aproveitamento().Avaliar(Carga(pesoKg, volumeM3), candidato);
 
         Assert.Equal(nota, avaliacao.Nota);
         Assert.Contains(trecho, avaliacao.Explicacao);
@@ -41,7 +40,7 @@ public class CriteriosDeScoreTestes
     [InlineData(2_000, 40, 40)]
     public void Equilibrio_cai_com_a_diferenca_entre_peso_e_volume(decimal pesoKg, decimal volumeM3, decimal nota)
     {
-        var avaliacao = new Equilibrio().Avaliar(Carga(pesoKg, volumeM3), Veiculo(pesoKg: 10_000, volumeM3: 50));
+        var avaliacao = new Equilibrio().Avaliar(Carga(pesoKg, volumeM3), Candidato(pesoKg: 10_000, volumeM3: 50));
 
         Assert.Equal(nota, avaliacao.Nota);
     }

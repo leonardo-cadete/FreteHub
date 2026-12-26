@@ -7,9 +7,9 @@ public sealed class Proximidade : ICriterioDeScore
 
     public string Nome => nameof(Proximidade);
 
-    public Avaliacao Avaliar(Carga carga, Veiculo veiculo)
+    public Avaliacao Avaliar(Carga carga, Candidato candidato)
     {
-        var distancia = veiculo.Posicao.DistanciaEmKmAte(carga.Origem);
+        var distancia = candidato.Posicao.DistanciaEmKmAte(carga.Origem);
         var nota = 100 * (1 - Math.Min(distancia, LimiteEmKm) / LimiteEmKm);
 
         return new Avaliacao((decimal)nota, $"Está a {distancia:0} km da origem.");
