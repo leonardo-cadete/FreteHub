@@ -20,8 +20,9 @@ internal sealed class VeiculoConfiguration : IEntityTypeConfiguration<Veiculo>
 
         veiculo.HasIndex(v => v.Placa).IsUnique().HasDatabaseName(IndiceDaPlaca);
 
-        // Listagens: a transportadora vê os próprios veículos; o operador filtra por status e tipo. Ambas ordenam por placa.
+        // Listagens: a transportadora vê os próprios veículos; o operador filtra por status, tipo ou ambos. Todas ordenam por placa.
         veiculo.HasIndex(v => new { v.TransportadoraId, v.Placa });
         veiculo.HasIndex(v => new { v.Status, v.Tipo, v.Placa });
+        veiculo.HasIndex(v => new { v.Tipo, v.Placa });
     }
 }

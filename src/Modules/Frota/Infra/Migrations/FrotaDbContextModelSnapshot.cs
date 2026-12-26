@@ -131,6 +131,9 @@ namespace FreteHub.Frota.Infra.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_veiculos_placa");
 
+                    b.HasIndex("Tipo", "Placa")
+                        .HasDatabaseName("ix_veiculos_tipo_placa");
+
                     b.HasIndex("TransportadoraId", "Placa")
                         .HasDatabaseName("ix_veiculos_transportadora_id_placa");
 
