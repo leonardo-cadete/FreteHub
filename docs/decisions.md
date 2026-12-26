@@ -181,7 +181,7 @@ Dar nota aos candidatos leva mais tempo do que reservar. Com a carga bloqueada e
 O preço é que a escolha pode envelhecer. Por isso cada tentativa confere o veículo de novo, já bloqueado.
 
 **Cada tentativa tem a sua transação.**
-O Postgres só solta um bloqueio no fim da transação. Com uma só para as três tentativas, um pedido seguraria o veículo recusado enquanto espera o seguinte, e dois pedidos com preferências invertidas travariam um ao outro. Fiz esse teste, e o Postgres acusou o deadlock.
+O Postgres solta os bloqueios no fim da transação. Com uma só para as três tentativas, um pedido seguraria o veículo recusado enquanto espera o seguinte, e dois pedidos com preferências invertidas travariam um ao outro. Essa versão foi testada em uma cópia do projeto, e o Postgres acusou o deadlock.
 Assim continua valendo a regra da reserva: uma carga e um veículo por vez, nesta ordem.
 
 **A carga é relida a cada tentativa.**
@@ -278,10 +278,10 @@ Os ids são sequenciais e o sorteio tem semente fixa, então o roteiro do README
 ## O que ficou de fora
 
 - **Quatro dos seis itens opcionais.** Fiz o teste de carga, que é mais uma prova da disputa, e a alocação automática, o que mais ajuda o operador. Os outros:
-  - **Carga em texto livre:** traria um provedor externo, com chave, custo e falhas próprias, para uma comodidade distante do desafio central.
-  - **Dapper:** os filtros da recomendação são expressões em C#, usadas também na reserva. Em SQL escrito à mão, a regra existiria duas vezes.
+  - **Carga em texto livre:** por prazo e prioridade. Além disso, traria um provedor externo, com chave, custo e falhas próprias, para uma comodidade distante do desafio central.
+  - **BDD:** também por prazo e prioridade. Os testes já têm nomes que são frases do negócio, e outra ferramenta seria mais uma camada para manter.
+  - **Dapper:** os filtros da recomendação são expressões em C#, usadas também na reserva. Em SQL escrito à mão, a regra existiria duas vezes. Nas listagens, o EF com projeção já lê só o necessário.
   - **Behaviors de pipeline:** a validação já acontece antes do handler, e a transação fica à vista em cada um, porque a ordem dos bloqueios faz parte da regra.
-  - **BDD:** os testes já têm nomes que são frases do negócio. Outra ferramenta seria mais uma camada para manter.
 - **Cadastro de usuários.** São fixos, como o enunciado permite. Não há renovação nem revogação de token.
 - **Reenvio de eventos esgotados.** Um evento que falha dez vezes fica no outbox com o erro. Reenviar exige zerar as tentativas direto no banco.
 - **Limpeza do outbox.** Os eventos entregues ficam na tabela. O índice só cobre os pendentes, então a leitura não piora, mas o espaço cresce.
@@ -303,4 +303,4 @@ Usei o Claude Code, da Anthropic, em todo o projeto. Ele escreveu o código, os 
 - **Planejamento:** a arquitetura, a estratégia de concorrência e a ordem das etapas foram propostas por ele em um plano, que aprovei antes de haver código.
 - **Execução:** o trabalho foi dividido em sete etapas, com uma parada para minha revisão ao fim de cada uma. Depois vieram dois opcionais, o teste de carga e a alocação automática. As respostas desta última foram propostas por ele e aprovadas por mim antes do código.
 - **Decisões minhas:** manter as alocações de um veículo inativado, responder 422 para placa repetida, não permitir alterar nem reativar um veículo inativo, ter um tipo por arquivo, criar o teste que acusa rota sem validador e fazer, entre os opcionais, o teste de carga e a alocação automática.
-- **Conferência:** além dos testes, a solução foi posta à prova no Docker, com duas instâncias, quedas provocadas e bloqueios retirados de propósito para ver os testes falharem. No fim, um segundo agente de IA revisou o repositório contra o enunciado, e o que apontou foi corrigido ou registrado neste documento.
+- **Conferência:** além dos testes, a solução foi posta à prova no Docker, com duas instâncias, quedas provocadas e bloqueios retirados de propósito para ver os testes falharem. Ao fim das sete etapas, um segundo agente de IA revisou o repositório contra o enunciado, e o que apontou foi corrigido ou registrado neste documento.
