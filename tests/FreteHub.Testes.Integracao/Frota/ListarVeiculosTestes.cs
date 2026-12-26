@@ -45,6 +45,55 @@ public class ListarVeiculosTestes(FreteHubApi api)
     }
 
     [Fact]
+    public async Task Item_da_lista_traz_os_mesmos_dados_da_consulta_por_id()
+    {
+        var transportadora = await api.EntrarComoAsync("transportadora2");
+        var id = await new VeiculoDeTeste { Tipo = "Refrigerado", CapacidadePesoKg = 12_000.5m, CapacidadeVolumeM3 = 45.25m }
+            .CadastrarAsync(transportadora);
+        await InativarAsync(transportadora, id);
+
+        var lista = await ListarAsync(transportadora, "tipo=Refrigerado&status=Inativo&tamanhoPagina=100");
+        var veiculo = await transportadora.BuscarAsync($"/frota/veiculos/{id}").LerAsync(HttpStatusCode.OK);
+
+        var item = Assert.Single(Itens(lista), item => item.GetProperty("id").GetGuid() == id);
+        Assert.Equal(
+            ["id", "transportadoraId", "placa", "tipo", "capacidadePesoKg", "capacidadeVolumeM3", "status"],
+            item.EnumerateObject().Select(campo => campo.Name));
+        Assert.All(item.EnumerateObject(), campo => Assert.Equal(veiculo.GetProperty(campo.Name).ToString(), campo.Value.ToString()));
+    }
+
+    [Fact]
+    public async Task Filtros_informados_juntos_valem_todos()
+    {
+        var transportadora = await api.EntrarComoAsync("transportadora2");
+        var procurado = await new VeiculoDeTeste { Tipo = "Refrigerado" }.CadastrarAsync(transportadora);
+        var outroTipo = await new VeiculoDeTeste { Tipo = "Sider" }.CadastrarAsync(transportadora);
+        var outroStatus = await new VeiculoDeTeste { Tipo = "Refrigerado" }.CadastrarAsync(transportadora);
+        await InativarAsync(transportadora, procurado);
+        await InativarAsync(transportadora, outroTipo);
+
+        var lista = await ListarAsync(transportadora, "tipo=Refrigerado&status=Inativo&tamanhoPagina=100");
+
+        var ids = Itens(lista).Select(veiculo => veiculo.GetProperty("id").GetGuid()).ToList();
+        Assert.Contains(procurado, ids);
+        Assert.DoesNotContain(outroTipo, ids);
+        Assert.DoesNotContain(outroStatus, ids);
+        Assert.Equal(ids.Count, lista.GetProperty("totalDeItens").GetInt32());
+    }
+
+    [Fact]
+    public async Task Pagina_alem_do_fim_vem_vazia_e_ainda_informa_o_total()
+    {
+        var transportadora = await api.EntrarComoAsync("transportadora2");
+        await CadastrarAsync(transportadora, quantidade: 1, tipo: "Bau");
+
+        var pagina = await ListarAsync(transportadora, "tipo=Bau&pagina=1000000");
+
+        Assert.Empty(Itens(pagina));
+        Assert.True(pagina.GetProperty("totalDeItens").GetInt32() >= 1);
+    }
+
+    [Fact]
     public async Task Tamanho_padrao_da_pagina_e_20()
     {
         var pagina = await ListarAsync(await api.EntrarComoAsync("operador"), "status=Ativo");
@@ -84,6 +133,9 @@ public class ListarVeiculosTestes(FreteHubApi api)
             await new VeiculoDeTeste { Tipo = tipo }.CadastrarAsync(transportadora);
         }
     }
+
+    private static Task InativarAsync(HttpClient transportadora, Guid id) =>
+        transportadora.PostarAsync($"/frota/veiculos/{id}/inativar").LerAsync(HttpStatusCode.NoContent);
 
     private static Task<JsonElement> ListarAsync(HttpClient cliente, string filtro) =>
         cliente.BuscarAsync($"/frota/veiculos?{filtro}").LerAsync(HttpStatusCode.OK);

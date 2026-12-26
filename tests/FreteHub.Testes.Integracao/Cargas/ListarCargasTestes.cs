@@ -15,7 +15,7 @@ public class ListarCargasTestes(FreteHubApi api)
         var embarcador = await api.EntrarComoAsync("embarcador2");
         var publicadas = await PublicarAsync(embarcador, quantidade: 5);
         var criacao = await Task.WhenAll(publicadas.Select(id => CriadaEmAsync(embarcador, id)));
-        var periodo = $"de={Uri.EscapeDataString(criacao.First())}&ate={Uri.EscapeDataString(criacao.Last())}";
+        var periodo = Periodo(criacao.First(), criacao.Last());
 
         var emPaginas = new List<Guid>();
         for (var pagina = 1; pagina <= 3; pagina++)
@@ -55,6 +55,49 @@ public class ListarCargasTestes(FreteHubApi api)
 
         Assert.Contains(ids[0], Ids(canceladas));
         Assert.DoesNotContain(ids[1], Ids(canceladas));
+    }
+
+    [Fact]
+    public async Task Item_da_lista_traz_os_mesmos_dados_da_consulta_por_id()
+    {
+        var embarcador = await api.EntrarComoAsync("embarcador2");
+        var id = await new CargaDeTeste { PesoKg = 12_000.5m, VolumeM3 = 45.25m, Tipo = "Granel" }.PublicarAsync(embarcador);
+        var carga = await embarcador.BuscarAsync($"/cargas/{id}").LerAsync(HttpStatusCode.OK);
+
+        var item = Assert.Single(Itens(await ListarAsync(embarcador, Periodo(carga.GetProperty("criadaEm").GetString()!))));
+
+        Assert.Equal("Sorriso", item.GetProperty("cidadeDeOrigem").GetString());
+        Assert.Equal("Santos", item.GetProperty("cidadeDeDestino").GetString());
+        Assert.All(
+            ["id", "embarcadorId", "criadaEm", "pesoKg", "volumeM3", "tipo", "status"],
+            campo => Assert.Equal(carga.GetProperty(campo).ToString(), item.GetProperty(campo).ToString()));
+    }
+
+    [Fact]
+    public async Task Filtros_informados_juntos_valem_todos()
+    {
+        var embarcador = await api.EntrarComoAsync("embarcador2");
+        var ids = await PublicarAsync(embarcador, quantidade: 3);
+        await embarcador.PostarAsync($"/cargas/{ids[0]}/cancelar").LerAsync(HttpStatusCode.OK);
+        await embarcador.PostarAsync($"/cargas/{ids[1]}/cancelar").LerAsync(HttpStatusCode.OK);
+        var periodo = Periodo(await CriadaEmAsync(embarcador, ids[1]), await CriadaEmAsync(embarcador, ids[2]));
+
+        var lista = await ListarAsync(embarcador, $"{periodo}&status=Cancelada");
+
+        Assert.Equal([ids[1]], Ids(lista));
+        Assert.Equal(1, lista.GetProperty("totalDeItens").GetInt32());
+    }
+
+    [Fact]
+    public async Task Pagina_alem_do_fim_vem_vazia_e_ainda_informa_o_total()
+    {
+        var embarcador = await api.EntrarComoAsync("embarcador2");
+        var id = Assert.Single(await PublicarAsync(embarcador, quantidade: 1));
+
+        var pagina = await ListarAsync(embarcador, $"{Periodo(await CriadaEmAsync(embarcador, id))}&pagina=2");
+
+        Assert.Empty(Itens(pagina));
+        Assert.Equal(1, pagina.GetProperty("totalDeItens").GetInt32());
     }
 
     [Fact]
@@ -98,6 +141,9 @@ public class ListarCargasTestes(FreteHubApi api)
 
     private static async Task<string> CriadaEmAsync(HttpClient embarcador, Guid id) =>
         (await embarcador.BuscarAsync($"/cargas/{id}").LerAsync(HttpStatusCode.OK)).GetProperty("criadaEm").GetString()!;
+
+    private static string Periodo(string de, string? ate = null) =>
+        $"de={Uri.EscapeDataString(de)}&ate={Uri.EscapeDataString(ate ?? de)}";
 
     private static Task<JsonElement> ListarAsync(HttpClient cliente, string filtro) =>
         cliente.BuscarAsync($"/cargas?{filtro}").LerAsync(HttpStatusCode.OK);
