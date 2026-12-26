@@ -156,7 +156,7 @@ environment:
 
 ## Testar
 
-Requer o SDK do .NET 10 ou superior **e o Docker em execução**: os testes de integração usam um Postgres real, criado com Testcontainers.
+Requer o SDK do .NET 10 **e o Docker em execução**: os testes de integração usam um Postgres real, criado com Testcontainers. Com um SDK mais novo, instale também o runtime do ASP.NET Core 10.
 
 ```bash
 dotnet test
