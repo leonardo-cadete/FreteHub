@@ -37,6 +37,15 @@ public class EntradasToleradasTestes(FreteHubApi api)
     }
 
     [Fact]
+    public async Task Filtro_vazio_nao_anula_os_demais()
+    {
+        var pagina = await (await api.EntrarComoAsync("operador"))
+            .BuscarAsync("/frota/veiculos?tipo=&tamanhoPagina=7").LerAsync(HttpStatusCode.OK);
+
+        Assert.Equal(7, pagina.GetProperty("tamanhoPagina").GetInt32());
+    }
+
+    [Fact]
     public async Task Lista_de_tipos_nao_vira_um_terceiro_tipo()
     {
         var embarcador = await api.EntrarComoAsync("embarcador1");

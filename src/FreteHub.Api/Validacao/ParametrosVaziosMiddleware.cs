@@ -16,7 +16,7 @@ public sealed class ParametrosVaziosMiddleware(RequestDelegate proximo)
         {
             contexto.Request.Query = new QueryCollection(parametros
                 .Where(parametro => !StringValues.IsNullOrEmpty(parametro.Value))
-                .ToDictionary(parametro => parametro.Key, parametro => parametro.Value));
+                .ToDictionary(parametro => parametro.Key, parametro => parametro.Value, StringComparer.OrdinalIgnoreCase));
         }
 
         return proximo(contexto);
