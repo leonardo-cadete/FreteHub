@@ -40,7 +40,10 @@ public static class ModuloCargas
 
     public static void MapCargas(this IEndpointRouteBuilder rotas)
     {
-        var cargas = rotas.MapGroup("/cargas").WithTags("Cargas");
+        var cargas = rotas.MapGroup("/cargas")
+            .WithTags("Cargas")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         cargas.MapPublicarCarga();
         cargas.MapCancelarCarga();

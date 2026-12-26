@@ -38,7 +38,10 @@ public static class ModuloFrota
 
     public static void MapFrota(this IEndpointRouteBuilder rotas)
     {
-        var veiculos = rotas.MapGroup("/frota/veiculos").WithTags("Frota");
+        var veiculos = rotas.MapGroup("/frota/veiculos")
+            .WithTags("Frota")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         veiculos.MapCadastrarVeiculo();
         veiculos.MapAlterarVeiculo();

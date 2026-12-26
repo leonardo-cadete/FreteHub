@@ -42,7 +42,10 @@ public static class ModuloAlocacao
 
     public static void MapAlocacao(this IEndpointRouteBuilder rotas)
     {
-        var alocacoes = rotas.MapGroup("/alocacoes").WithTags("Alocação");
+        var alocacoes = rotas.MapGroup("/alocacoes")
+            .WithTags("Alocação")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         alocacoes.MapRecomendarVeiculos();
         alocacoes.MapAlocarCarga();

@@ -38,6 +38,23 @@ public class ContratoDaApiTestes(FreteHubApi api)
     }
 
     [Fact]
+    public async Task Swagger_mostra_401_e_403_em_toda_rota_que_exige_token()
+    {
+        var documento = await api.CreateClient().GetFromJsonAsync<JsonElement>(
+            "/swagger/v1/swagger.json", TestContext.Current.CancellationToken);
+
+        var operacoes = documento.GetProperty("paths").EnumerateObject()
+            .Where(rota => rota.Name != "/auth/token")
+            .SelectMany(rota => rota.Value.EnumerateObject()
+                .Select(operacao => (Nome: $"{operacao.Name} {rota.Name}", Respostas: operacao.Value.GetProperty("responses"))))
+            .ToArray();
+
+        Assert.Equal(14, operacoes.Length);
+        Assert.All(operacoes, operacao => Assert.True(
+            operacao.Respostas.TryGetProperty("401", out _) && operacao.Respostas.TryGetProperty("403", out _), operacao.Nome));
+    }
+
+    [Fact]
     public async Task Versao_desconhecida_devolve_400()
     {
         var resposta = await api.CreateClient().PostAsJsonAsync(
