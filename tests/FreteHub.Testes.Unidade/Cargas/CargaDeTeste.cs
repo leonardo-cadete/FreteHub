@@ -17,7 +17,7 @@ public static class CargaDeTeste
         new JanelaDeColeta(Agora.AddDays(1), Agora.AddDays(2)));
 
     public static Carga Publicar(DadosDaCarga? dados = null, Guid? embarcadorId = null) =>
-        Carga.Publicar(embarcadorId ?? Guid.NewGuid(), new PedidoDePublicacao("chave", "resumo"), dados ?? Dados, Agora);
+        Carga.Publicar(Guid.NewGuid(), embarcadorId ?? Guid.NewGuid(), new PedidoDePublicacao("chave", "resumo"), dados ?? Dados, Agora);
 
     public static Carga Em(StatusDaCarga status, Guid? embarcadorId = null)
     {

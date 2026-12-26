@@ -37,7 +37,7 @@ public sealed class Carga
 
     private bool Encerrada => Status is StatusDaCarga.Entregue or StatusDaCarga.Cancelada;
 
-    public static Carga Publicar(Guid embarcadorId, PedidoDePublicacao pedido, DadosDaCarga dados, DateTimeOffset agora)
+    public static Carga Publicar(Guid id, Guid embarcadorId, PedidoDePublicacao pedido, DadosDaCarga dados, DateTimeOffset agora)
     {
         if (dados.Origem.Coordenada == dados.Destino.Coordenada)
         {
@@ -51,7 +51,7 @@ public sealed class Carga
 
         return new Carga
         {
-            Id = Guid.CreateVersion7(agora),
+            Id = id,
             EmbarcadorId = embarcadorId,
             CriadaEm = agora,
             ChaveDeIdempotencia = pedido.Chave,

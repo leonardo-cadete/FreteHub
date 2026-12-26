@@ -22,7 +22,8 @@ public sealed class PublicarCargaHandler(IRepositorioDeCargas cargas, TimeProvid
             return Repetir(existente, pedido);
         }
 
-        var nova = Carga.Publicar(comando.EmbarcadorId, pedido, Converter(comando.Dados), relogio.GetUtcNow());
+        var agora = relogio.GetUtcNow();
+        var nova = Carga.Publicar(Guid.CreateVersion7(agora), comando.EmbarcadorId, pedido, Converter(comando.Dados), agora);
         var gravada = await cargas.AdicionarAsync(nova, new CargaPublicada(nova.Retratar()), cancellationToken);
 
         return gravada.Id == nova.Id

@@ -43,6 +43,8 @@ public sealed class FreteHubApi : WebApplicationFactory<Program>, IAsyncLifetime
         return cliente;
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder host) =>
-        host.UseSetting("ConnectionStrings:FreteHub", _banco.GetConnectionString());
+    // Sem o seed: os 5.000 veículos ocupariam os despachantes, e os testes esperariam por eles.
+    protected override void ConfigureWebHost(IWebHostBuilder host) => host
+        .UseSetting("ConnectionStrings:FreteHub", _banco.GetConnectionString())
+        .UseSetting("Seed", "false");
 }

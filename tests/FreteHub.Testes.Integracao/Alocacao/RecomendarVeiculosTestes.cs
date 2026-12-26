@@ -1,4 +1,5 @@
 using System.Net;
+using FreteHub.Alocacao;
 using FreteHub.Alocacao.Domain;
 using FreteHub.Alocacao.Domain.Score;
 using FreteHub.Alocacao.Features.RecomendarVeiculos;
@@ -18,7 +19,7 @@ public class RecomendarVeiculosTestes(FreteHubApi api)
     [Fact]
     public async Task Filtra_no_banco_conta_os_eliminados_e_ordena_pela_nota()
     {
-        await using var instancia = await api.CriarAlocacaoIsoladaAsync("recomendacao");
+        await using var instancia = await api.CriarBancoIsoladoAsync("recomendacao", servicos => servicos.AddAlocacao());
         await using var escopo = instancia.CreateAsyncScope();
         var contexto = escopo.ServiceProvider.GetRequiredService<AlocacaoDbContext>();
         await contexto.Database.MigrateAsync(TestContext.Current.CancellationToken);

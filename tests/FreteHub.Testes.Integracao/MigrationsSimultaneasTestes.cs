@@ -1,3 +1,4 @@
+using FreteHub.Alocacao;
 using FreteHub.Alocacao.Infra;
 using FreteHub.Api.Banco;
 using FreteHub.Testes.Integracao.Infra;
@@ -12,7 +13,7 @@ public class MigrationsSimultaneasTestes(FreteHubApi api)
     public async Task Varias_instancias_podem_subir_juntas_em_um_banco_vazio()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var instancia = await api.CriarAlocacaoIsoladaAsync("vazio");
+        await using var instancia = await api.CriarBancoIsoladoAsync("vazio", servicos => servicos.AddAlocacao());
         var escopos = instancia.GetRequiredService<IServiceScopeFactory>();
 
         await Task.WhenAll(Enumerable.Range(0, 5).Select(_ =>
