@@ -13,7 +13,10 @@ namespace FreteHub.Testes.Integracao.Infra;
 /// <summary>A API real sobre um Postgres real, compartilhada por todos os testes do projeto.</summary>
 public sealed class FreteHubApi : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _banco = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    // Os testes de disputa rodam em paralelo e, juntos, passam das 100 conexões que o Postgres aceita por padrão.
+    private readonly PostgreSqlContainer _banco = new PostgreSqlBuilder("postgres:17-alpine")
+        .WithCommand("-c", "max_connections=300")
+        .Build();
 
     public async ValueTask InitializeAsync()
     {
