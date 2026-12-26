@@ -23,7 +23,8 @@ services:
     build: .
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__FreteHub: Host=banco;Database=fretehub;Username=fretehub;Password=fretehub;Maximum Pool Size=50
+      # Sem GSS: a imagem não tem a biblioteca do Kerberos, e a tentativa de usá-la deixaria um erro no log.
+      ConnectionStrings__FreteHub: Host=banco;Database=fretehub;Username=fretehub;Password=fretehub;Maximum Pool Size=50;GSS Encryption Mode=Disable
     ports:
       - "8080:8080"
     volumes:
