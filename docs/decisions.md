@@ -5,8 +5,8 @@ Registro das escolhas do projeto e dos motivos, escrito à medida que a soluçã
 ## Fronteiras
 
 **`Contracts` é o único projeto que os contextos têm em comum.**
-Ele guarda os eventos de integração e, na pasta `Comum`, o pouco que todos precisam falar igual: os três erros de aplicação, os papéis e as políticas.
-A alternativa seria repetir esse código em cada contexto. Preferi um vocabulário só, mantido pequeno e sem regra de negócio.
+Ele guarda os eventos de integração e, na pasta `Comum`, o pouco que todos precisam fazer igual: os três erros de aplicação, os papéis e as políticas, a paginação e a mensagem do outbox.
+Isso vai além de "só eventos". A alternativa era repetir o mesmo código em três lugares, com o risco de o outbox de um contexto se comportar diferente do outro. Não há regra de negócio ali.
 
 **Os tipos de veículo e de carga ficam nos contratos.**
 São vocabulário publicado: aparecem nos eventos e valem igual em quem publica e em quem consome. Um enum por contexto só criaria conversões entre cópias idênticas.
@@ -96,7 +96,8 @@ Também disputei 200 cargas contra duas instâncias da API no Docker: 10 alocada
 Do contrário, repetir a chamada com o veículo já cheio devolveria 409 para uma carga que está alocada nele.
 
 **Cargas usa controle otimista.**
-Dois pedidos sobre a mesma carga são raros, então não vale a pena bloquear. O `xmin`, coluna que o Postgres muda a cada gravação, denuncia quem leu um estado que já não vale. O comando HTTP que perde recebe 409.
+Dois pedidos sobre a mesma carga são raros, então não vale a pena bloquear. O `xmin`, coluna que o Postgres muda a cada gravação, denuncia quem leu um estado que já não vale.
+Ao cancelar ou entregar, quem perde relê a carga e decide de novo. Assim, dois cliques simultâneos em cancelar recebem 200, como duas chamadas em sequência.
 
 **Uma instância atualiza o banco, e as outras esperam.**
 O bloqueio do EF Core é solto entre uma migration e a seguinte, e duas instâncias subindo juntas em um banco vazio colidiam. Uma trava do Postgres (`pg_advisory_lock`) cobre a atualização inteira.
@@ -151,6 +152,7 @@ Uma carga já alocada também aceita recomendação, para o operador comparar an
 
 **A chave e um resumo do conteúdo ficam na própria carga.**
 São gravados no mesmo `INSERT`, então nunca existe chave sem carga. O resumo (SHA-256) é o que distingue a repetição legítima da chave reaproveitada para outra carga, que devolve 409.
+Ele considera a forma como os valores foram escritos: `12000` e `12000.0` são pedidos diferentes. Quem repete por falha de rede reenvia o mesmo conteúdo.
 
 **Quem impede a duplicata é o índice único, por embarcador.**
 Duas chamadas simultâneas passam pela consulta prévia sem se ver. A que perde no banco lê e devolve a carga da outra.
@@ -179,6 +181,9 @@ Um frete dentro da mesma cidade é legítimo, e dois nomes para o mesmo ponto n�
 
 **Entregar logo após alocar pode devolver 422.**
 A carga só passa a Alocada quando o evento da Alocação é processado. É o custo da consistência eventual, e basta repetir a chamada.
+
+**Entregar no meio de uma realocação pode guardar a alocação anterior.**
+Se o operador troca o veículo e o embarcador entrega antes de o aviso chegar, a carga fica com o `alocacaoId` que conhecia. A capacidade é liberada corretamente, porque a Alocação usa a alocação ativa dela, e não a que a carga informa.
 
 **Um único lugar associa erro a status HTTP.**
 O domínio e os handlers lançam erros com significado de negócio (`ConflitoException`, `RegraDeNegocioException`, `RecursoNaoEncontradoException`). O tratador global os traduz para Problem Details.

@@ -26,7 +26,9 @@ public sealed class Carga
     public JanelaDeColeta Janela { get; private init; } = null!;
     public StatusDaCarga Status { get; private set; }
 
-    /// <summary>Alocação que vale para a carga: a atual, se Alocada, ou a que a transportou, se Entregue.</summary>
+    /// <summary>
+    /// Alocação que vale para a carga, até onde ela sabe: se Entregue, a última de que teve notícia antes da entrega.
+    /// </summary>
     public Guid? AlocacaoId { get; private set; }
 
     /// <summary>

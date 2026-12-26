@@ -151,7 +151,7 @@ environment:
 
 - Datas sem fuso valem como UTC.
 - `de` e `ate` filtram pela criação da carga e incluem os extremos.
-- Os valores de `tipo` e `status` diferenciam maiúsculas de minúsculas, como aparecem no Swagger.
+- Nos filtros, `tipo` e `status` diferenciam maiúsculas de minúsculas, como aparecem no Swagger. Um filtro vazio é ignorado.
 
 ## Testar
 
