@@ -181,6 +181,8 @@ docker compose run --rm -e OPERADORES=1000 -e CARGAS=2000 k6
 
 Avisos de conexão recusada no começo são o k6 esperando a API subir. Cada execução deixa no banco as cargas que publicou e dois veículos inativos: eles aumentam o `veiculosAnalisados`, mas nunca são recomendados.
 
+Os resultados medidos estão em [docs/decisions.md](docs/decisions.md#concorrência).
+
 ## Organização
 
 ```

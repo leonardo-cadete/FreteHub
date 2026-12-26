@@ -96,6 +96,23 @@ Um índice único parcial recusa duas alocações ativas para a mesma carga, mes
 50 cargas simultâneas em um veículo onde cabem 10 dão exatamente 10 alocações e 40 respostas 409, tanto no limite de peso quanto no de volume. Sem qualquer um dos dois bloqueios, os testes falham.
 Também disputei 200 cargas contra duas instâncias da API no Docker: 10 alocadas, 190 recusadas, em 1,3 segundo.
 
+**O limite do bloqueio são as conexões, e não a conta.**
+O teste de carga (`docker compose run --rm k6`) põe muitos operadores atrás de um veículo em que cabem 100 cargas. Em todas as execuções entraram exatamente 100, sem nenhum erro. O que muda é a espera:
+
+| Operadores | Cargas | Disputa inteira | Resposta a quem disputa | Resposta a quem só consulta outra coisa |
+|---|---|---|---|---|
+| 40 | 1.000 | 2,8 s | 73 ms | 3 ms |
+| 200 | 1.000 | 2,5 s | 395 ms | 319 ms |
+| 1.000 | 1.000 | 3,1 s | 1,9 s | 1,9 s |
+| 2.000 | 2.000 | 5,7 s | 3,1 s | 3,7 s |
+| 3.000 | 3.000 | 7,6 s | 4,0 s | 4,2 s |
+
+As respostas são medianas. Cada linha é o resultado central de três execuções, menos a última, que rodou uma vez. API, banco e k6 dividiam a mesma máquina.
+
+A última coluna mostra o custo real do desenho. Cada instância da API tem 50 conexões com o banco, e quem espera pelo veículo segura uma. Quando a fila passa disso, até quem não disputa nada espera por uma conexão. Com o limite em 400, os mesmos 200 operadores deixam a consulta de fora em 3 ms, o que confirma a causa.
+
+Quem espera mais de 15 segundos por uma conexão recebe 500. Não cheguei a esse ponto com 3.000 operadores. Provoquei a falha reduzindo a espera para 2 segundos, e mesmo com a maioria dos pedidos em erro entraram exatamente 100 cargas: falta resposta, mas a capacidade continua certa.
+
 **Repetir a alocação é reconhecido antes dos filtros.**
 Do contrário, repetir a chamada com o veículo já cheio devolveria 409 para uma carga que está alocada nele.
 
@@ -229,7 +246,7 @@ Os ids são sequenciais e o sorteio tem semente fixa, então o roteiro do README
 
 ## O que ficou de fora
 
-- **Os itens opcionais.** Preferi usar o tempo em provar os obrigatórios: disputa, queda no meio do envio, eventos invertidos.
+- **Os itens opcionais, menos o teste de carga.** Preferi usar o tempo em provar os obrigatórios: disputa, queda no meio do envio, eventos invertidos. O teste de carga entrou por ser mais uma prova da disputa.
 - **Cadastro de usuários.** São fixos, como o enunciado permite. Não há renovação nem revogação de token.
 - **Reenvio de eventos esgotados.** Um evento que falha dez vezes fica no outbox com o erro. Reenviar exige zerar as tentativas direto no banco.
 - **Limpeza do outbox.** Os eventos entregues ficam na tabela. O índice só cobre os pendentes, então a leitura não piora, mas o espaço cresce.
@@ -242,7 +259,7 @@ Nesta ordem:
 1. **Métricas e alertas:** idade do evento pendente mais antigo, eventos esgotados e tempo de espera pelo bloqueio. São os primeiros sinais de problema neste desenho.
 2. **Consumo de eventos em lotes,** para que uma carga grande, como a do seed, chegue em poucos segundos.
 3. **Alocação automática:** tentar o primeiro recomendado e, se a disputa for perdida, os seguintes. É o opcional que mais ajuda o operador.
-4. **Teste de carga** com ferramenta própria, para achar o ponto em que a espera pelo mesmo veículo esgota as conexões.
+4. **Limite de alocações simultâneas,** menor que o número de conexões. A disputa por um veículo deixaria de atrasar o resto da API, e o excesso receberia 503 em vez de 500.
 5. **Rotina de limpeza e tela de reenvio** do outbox.
 
 ## Onde usei IA
@@ -251,5 +268,5 @@ Usei o Claude Code, da Anthropic, em todo o projeto. Ele escreveu o código, os 
 
 - **Planejamento:** a arquitetura, a estratégia de concorrência e a ordem das etapas foram propostas por ele em um plano, que aprovei antes de haver código.
 - **Execução:** o trabalho foi dividido em sete etapas, com uma parada para minha revisão ao fim de cada uma.
-- **Decisões minhas:** manter as alocações de um veículo inativado, responder 422 para placa repetida, não permitir alterar nem reativar um veículo inativo, ter um tipo por arquivo, criar o teste que acusa rota sem validador e deixar os opcionais de fora.
+- **Decisões minhas:** manter as alocações de um veículo inativado, responder 422 para placa repetida, não permitir alterar nem reativar um veículo inativo, ter um tipo por arquivo, criar o teste que acusa rota sem validador e fazer só o teste de carga entre os opcionais.
 - **Conferência:** além dos testes, a solução foi posta à prova no Docker, com duas instâncias, quedas provocadas e bloqueios retirados de propósito para ver os testes falharem. No fim, um segundo agente de IA revisou o repositório contra o enunciado, e o que apontou foi corrigido ou registrado neste documento.
