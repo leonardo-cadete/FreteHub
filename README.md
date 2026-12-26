@@ -165,6 +165,22 @@ dotnet test
 - **Unidade:** regras da carga, value objects, cada critério de nota, o motor com casos fixos e os handlers com dublês.
 - **Integração:** a disputa pelo mesmo veículo, o fluxo completo entre os contextos, eventos repetidos e fora de ordem, papéis e erros.
 
+### Teste de carga
+
+Requer apenas Docker. O k6 roda em um contêiner e, se a API não estiver no ar, ela sobe junto.
+
+```bash
+docker compose run --rm k6
+```
+
+São 200 operadores pedindo o mesmo veículo para 1.000 cargas, e só cabem 100. O teste reprova se passar uma a mais ou uma a menos. Para mudar a disputa:
+
+```bash
+docker compose run --rm -e OPERADORES=1000 -e CARGAS=2000 k6
+```
+
+Avisos de conexão recusada no começo são o k6 esperando a API subir. Cada execução deixa no banco as cargas que publicou e dois veículos inativos: eles aumentam o `veiculosAnalisados`, mas nunca são recomendados.
+
 ## Organização
 
 ```

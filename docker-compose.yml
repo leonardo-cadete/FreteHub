@@ -33,6 +33,18 @@ services:
       banco:
         condition: service_healthy
 
+  # Teste de carga da alocação. Só roda quando chamado: docker compose run --rm k6
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [ "k6" ]
+    command: run /testes/disputa.js
+    environment:
+      API: http://api:8080
+    volumes:
+      - ./tests/k6:/testes:ro
+    depends_on:
+      - api
+
 volumes:
   dados:
   logs:
