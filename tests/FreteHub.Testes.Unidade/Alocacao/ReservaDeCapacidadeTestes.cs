@@ -57,6 +57,18 @@ public class ReservaDeCapacidadeTestes
     }
 
     [Fact]
+    public void Perguntar_se_pode_levar_responde_sem_reservar()
+    {
+        var veiculo = Veiculo(pesoKg: 10_000);
+
+        Assert.True(veiculo.PodeLevar(Carga(pesoKg: 10_000)));
+        Assert.False(veiculo.PodeLevar(Carga(pesoKg: 10_001)));
+        Assert.False(veiculo.PodeLevar(Carga(tipo: TipoDeCarga.Granel)));
+        Assert.False(Veiculo(ativo: false).PodeLevar(Carga()));
+        Assert.Equal(Medida.Zero, veiculo.Reservado);
+    }
+
+    [Fact]
     public void Capacidade_reduzida_abaixo_do_reservado_mantem_as_reservas_e_recusa_novas()
     {
         var veiculo = Veiculo(pesoKg: 10_000);

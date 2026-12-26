@@ -54,13 +54,14 @@ public sealed class Veiculo
         Ativo = retrato.Ativo;
     }
 
+    /// <summary>Se a carga pode ser reservada agora. A resposta só continua valendo enquanto o veículo estiver bloqueado.</summary>
+    public bool PodeLevar(Carga carga) => MotivoParaRecusar(carga) is null;
+
     /// <exception cref="RegraDeNegocioException">O veículo está inativo ou não serve para este tipo de carga.</exception>
     /// <exception cref="ConflitoException">Não há espaço, o que não se distingue de ter perdido uma disputa.</exception>
     public void Reservar(Carga carga)
     {
-        var reprovado = FiltroEliminatorio.Para(carga).FirstOrDefault(filtro => !filtro.Aprova(this));
-
-        switch (reprovado?.Motivo)
+        switch (MotivoParaRecusar(carga))
         {
             case null:
                 Reservado += carga.Medida;
@@ -75,4 +76,7 @@ public sealed class Veiculo
     }
 
     public void Liberar(Medida medida) => Reservado -= medida;
+
+    private MotivoDeEliminacao? MotivoParaRecusar(Carga carga) =>
+        FiltroEliminatorio.Para(carga).FirstOrDefault(filtro => !filtro.Aprova(this))?.Motivo;
 }
